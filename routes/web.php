@@ -24,8 +24,8 @@ Route::get('/sso/logout', [AuthController::class, 'ssoLogout']);
 // Member CRUD API endpoints
 Route::get('/api/members', [MemberController::class, 'index']);
 Route::post('/api/members', [MemberController::class, 'store']);
-Route::put('/api/members/{member}', [MemberController::class, 'update']);
-Route::delete('/api/members/{member}', [MemberController::class, 'destroy']);
+Route::put('/api/members/{id}', [MemberController::class, 'update'])->whereNumber('id');
+Route::delete('/api/members/{id}', [MemberController::class, 'destroy'])->whereNumber('id');
 
 // Mitra Kerja API endpoints
 Route::get('/api/mitra', [MitraController::class, 'index']);
@@ -56,11 +56,11 @@ Route::get('/{folder}/{path}', function (string $folder, string $path) {
     $allowedRoot = realpath(public_path($folder));
     $fullPath = $allowedRoot ? realpath(public_path("{$folder}/{$path}")) : false;
 
-    if (!$fullPath || !$allowedRoot || !str_starts_with($fullPath, $allowedRoot) || !File::isFile($fullPath)) {
+    if (!$fullPath || !$allowedRoot || !str_starts_with($fullPath, $allowedRoot . DIRECTORY_SEPARATOR) || !File::isFile($fullPath)) {
         if (in_array($folder, ['mitra_logos', 'cms_uploads'], true)) {
             $altRoot = realpath(base_path('../sim-inkindo-dki/public/' . $folder));
             $altFull = $altRoot ? realpath($altRoot . DIRECTORY_SEPARATOR . $path) : false;
-            if ($altFull && $altRoot && str_starts_with($altFull, $altRoot) && File::isFile($altFull)) {
+            if ($altFull && $altRoot && str_starts_with($altFull, $altRoot . DIRECTORY_SEPARATOR) && File::isFile($altFull)) {
                 $fullPath = $altFull;
             } else {
                 abort(404);

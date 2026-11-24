@@ -2,17 +2,31 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Member;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 
 class MemberController extends Controller
 {
+    private const DIRECTORY_CACHE_KEY = 'members_directory_sot_v1';
+    private const DIRECTORY_CACHE_TTL = 60; // seconds
+
     /**
-     * Map Laravel SBU string to CodeIgniter kategori_sbu format.
+     * Strictly verify that the authenticated user is an Admin or Super Admin.
+     */
+    private function isAdmin(): bool
+    {
+        if (!Auth::check()) {
+            return false;
+        }
+        $user = Auth::user();
+        return $user !== null && in_array((string) ($user->role ?? ''), ['admin', 'super_admin'], true);
+    }
+
+    /**
+     * Map Laravel SBU label to CodeIgniter `kategori_sbu` format.
      */
     private function mapSbuToCi4(string $sbu): string
     {
@@ -29,15 +43,22 @@ class MemberController extends Controller
         return 'Jasa Konstruksi';
     }
 
-    private function ensureJenisSbuColumn(): void
+    /**
+     * Map CodeIgniter `kategori_sbu` format to public web display label.
+     */
+    private function mapCi4ToWebSbu(?string $kategori): string
     {
-        try {
-            if (Schema::hasTable('sbu') && !Schema::hasColumn('sbu', 'jenis_sbu')) {
-                DB::statement("ALTER TABLE `sbu` ADD COLUMN `jenis_sbu` VARCHAR(50) NULL DEFAULT NULL AFTER `company_id`");
-            }
-        } catch (\Throwable $e) {
-            // Ignore if column already exists
+        $kat = trim((string) $kategori);
+        if ($kat === 'NJK dan JK' || $kat === 'Jasa Konstruksi dan Non Jasa Konstruksi') {
+            return 'Jasa Konstruksi dan Non Jasa Konstruksi';
         }
+        if ($kat === 'Tidak Punya NJK dan JK' || $kat === 'Tidak Punya Keduanya') {
+            return 'Tidak Punya Keduanya';
+        }
+        if ($kat === 'Non Jasa Konstruksi') {
+            return 'Non Jasa Konstruksi';
+        }
+        return 'Jasa Konstruksi';
     }
 
     private function resolveJenisSbu(?string $jenisSbu, string $kodeKbli = '', string $companyKategori = 'Jasa Konstruksi'): string
@@ -66,70 +87,83 @@ class MemberController extends Controller
     }
 
     /**
-     * Sync a Member record from inkindo-dki-web (Laravel) to `companies` and `sbu` tables in sim-inkindo-dki (CI4).
+     * Format a single company row with its preloaded SBU and project rows for the frontend.
      */
-    private function syncMemberToCi4Tables(Member $member, ?string $oldNpa = null): void
+    private function formatCompanyForFrontend(object $comp, array $sbuRows = [], array $projectRows = []): array
     {
-        if (!Schema::hasTable('companies')) {
-            return;
+        $compKategori = (string) ($comp->kategori_sbu ?: 'Jasa Konstruksi');
+
+        $sbuItems = [];
+        foreach ($sbuRows as $s) {
+            $sbuItems[] = [
+                'code'        => trim(($s->kode_kbli ?? '') . ' - ' . ($s->judul_kbli ?? ''), ' -'),
+                'jenis'       => $this->resolveJenisSbu($s->jenis_sbu ?? null, (string) ($s->kode_kbli ?? ''), $compKategori),
+                'kelas'       => $s->kualifikasi ?: ($comp->kualifikasi ?: 'Menengah'),
+                'masaBerlaku' => !empty($s->masa_berlaku) ? date('d-m-Y', strtotime((string) $s->masa_berlaku)) : '-',
+                'subbidang'   => [],
+            ];
         }
-        $this->ensureJenisSbuColumn();
 
-        $now = now()->format('Y-m-d H:i:s');
-        $kategoriSbu = $this->mapSbuToCi4($member->sbu ?? 'Jasa Konstruksi');
+        $projects = [];
+        foreach ($projectRows as $p) {
+            $rawNilai = preg_replace('/[^0-9]/', '', (string) ($p->nilai_proyek ?? ''));
+            $formattedNilai = $rawNilai !== ''
+                ? 'Rp ' . number_format((float) $rawNilai, 0, ',', '.')
+                : ($p->nilai_proyek ?: '-');
 
-        $existingCompany = DB::table('companies')
-            ->where('member_id', $member->id)
-            ->orWhere('no_kta', $member->npa)
-            ->when($oldNpa, fn ($q) => $q->orWhere('no_kta', $oldNpa))
-            ->first();
+            $projects[] = [
+                'id'             => (int) $p->id,
+                'kode_kbli'      => $p->kode_kbli ?? '-',
+                'judul_kbli'     => $p->judul_kbli ?? '-',
+                'jenis_sbu'      => $this->resolveJenisSbu($p->jenis_sbu ?? null, (string) ($p->kode_kbli ?? ''), $compKategori),
+                'nama_pekerjaan' => $p->nama_pekerjaan ?? '-',
+                'nilai_proyek'   => $formattedNilai,
+                'tahun_proyek'   => $p->tahun_proyek ?: '-',
+                'lama_proyek'    => $p->lama_proyek ?: '-',
+            ];
+        }
 
-        $companyPayload = [
-            'member_id'    => $member->id,
-            'nama_pt'      => $member->name,
-            'no_kta'       => $member->npa,
-            'status'       => $member->status ?: 'Penuh',
-            'kualifikasi'  => $member->kualifikasi ?: 'Menengah',
-            'wilayah'      => $member->wilayah ?: 'Jakarta Selatan',
-            'kategori_sbu' => $kategoriSbu,
-            'alamat_pt'    => $member->alamat_domisili ?: '-',
-            'alamat_surat' => $member->alamat_surat ?: ($member->alamat_domisili ?: '-'),
-            'telepon'      => $member->telepon ?: '-',
-            'fax'          => $member->fax ?: '-',
-            'email'        => $member->email ?: '-',
-            'website'      => $member->website ?: '-',
-            'updated_at'   => $now,
+        return [
+            'id'              => (int) $comp->id,
+            'name'            => (string) ($comp->nama_pt ?? ''),
+            'npa'             => (string) ($comp->no_kta ?? ''),
+            'status'          => (string) ($comp->status ?: 'Penuh'),
+            'kualifikasi'     => (string) ($comp->kualifikasi ?: 'Menengah'),
+            'wilayah'         => (string) ($comp->wilayah ?: 'Jakarta Selatan'),
+            'sbu'             => $this->mapCi4ToWebSbu($compKategori),
+            'alamat_domisili' => (string) ($comp->alamat_pt ?: '-'),
+            'alamat_surat'    => (string) ($comp->alamat_surat ?: ($comp->alamat_pt ?: '-')),
+            'telepon'         => (string) ($comp->telepon ?: '-'),
+            'fax'             => (string) ($comp->fax ?: '-'),
+            'email'           => (string) ($comp->email ?: '-'),
+            'website'         => (string) ($comp->website ?: '-'),
+            'sbuItems'        => $sbuItems,
+            'projects'        => $projects,
         ];
+    }
 
-        if ($existingCompany) {
-            $companyId = (int) $existingCompany->id;
-            DB::table('companies')->where('id', $companyId)->update($companyPayload);
-        } else {
-            $companyPayload['user_id'] = Auth::id() ?: 1;
-            $companyPayload['nama_pjbu'] = '-';
-            $companyPayload['created_at'] = $now;
-            $companyId = (int) DB::table('companies')->insertGetId($companyPayload);
-        }
-
-        // Sync sbu_items JSON into `sbu` table
-        if (!Schema::hasTable('sbu')) {
-            return;
-        }
-
-        $sbuItems = is_array($member->sbu_items) ? $member->sbu_items : [];
+    /**
+     * Sync SBU items array into the `sbu` table for a given company (Single Source of Truth).
+     */
+    private function syncCompanySbus(int $companyId, int $ownerUserId, string $kategoriSbu, string $defaultKualifikasi, array $sbuItems): void
+    {
+        $now = now()->format('Y-m-d H:i:s');
         $desiredKblis = [];
 
         foreach ($sbuItems as $item) {
-            $kelas = $item['kelas'] ?? ($member->kualifikasi ?? 'Menengah');
+            $kelas = $item['kelas'] ?? $defaultKualifikasi;
             $masaBerlaku = (!empty($item['masaBerlaku']) && $item['masaBerlaku'] !== '-') ? $item['masaBerlaku'] : null;
+            if ($masaBerlaku !== null && preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $masaBerlaku, $dm)) {
+                $masaBerlaku = "{$dm[3]}-{$dm[2]}-{$dm[1]}";
+            }
             $itemJenis = $item['jenis'] ?? null;
             $subbidangs = $item['subbidang'] ?? [];
 
             if (!empty($subbidangs) && is_array($subbidangs)) {
                 foreach ($subbidangs as $sub) {
-                    $parts = explode(' - ', $sub, 2);
+                    $parts = explode(' - ', (string) $sub, 2);
                     $kode = trim($parts[0] ?? '');
-                    $judul = trim($parts[1] ?? $sub);
+                    $judul = trim($parts[1] ?? (string) $sub);
                     if ($kode !== '') {
                         $desiredKblis[$kode] = [
                             'jenis_sbu'    => $this->resolveJenisSbu($itemJenis, $kode, $kategoriSbu),
@@ -141,9 +175,9 @@ class MemberController extends Controller
                     }
                 }
             } elseif (!empty($item['code'])) {
-                $parts = explode(' - ', $item['code'], 2);
+                $parts = explode(' - ', (string) $item['code'], 2);
                 $kode = trim($parts[0] ?? '');
-                $judul = trim($parts[1] ?? $item['code']);
+                $judul = trim($parts[1] ?? (string) $item['code']);
                 if ($kode !== '') {
                     $desiredKblis[$kode] = [
                         'jenis_sbu'    => $this->resolveJenisSbu($itemJenis, $kode, $kategoriSbu),
@@ -162,7 +196,6 @@ class MemberController extends Controller
             $existingByKode[$sbuRow->kode_kbli] = $sbuRow;
         }
 
-        // Insert or update desired KBLIs
         foreach ($desiredKblis as $kode => $kbliData) {
             if (isset($existingByKode[$kode])) {
                 DB::table('sbu')->where('id', $existingByKode[$kode]->id)->update([
@@ -174,7 +207,7 @@ class MemberController extends Controller
                 ]);
             } else {
                 DB::table('sbu')->insert([
-                    'user_id'      => $existingCompany->user_id ?? (Auth::id() ?: 1),
+                    'user_id'      => $ownerUserId,
                     'company_id'   => $companyId,
                     'jenis_sbu'    => $kbliData['jenis_sbu'],
                     'kode_kbli'    => $kbliData['kode_kbli'],
@@ -187,238 +220,301 @@ class MemberController extends Controller
             }
         }
 
-        // Remove SBU rows that were removed in the modal
+        $removedSbuIds = [];
         foreach ($existingByKode as $kode => $sbuRow) {
             if (!isset($desiredKblis[$kode])) {
-                if (Schema::hasTable('sbu_projects')) {
-                    DB::table('sbu_projects')->where('sbu_id', $sbuRow->id)->delete();
-                }
-                DB::table('sbu')->where('id', $sbuRow->id)->delete();
+                $removedSbuIds[] = (int) $sbuRow->id;
             }
+        }
+
+        if (!empty($removedSbuIds)) {
+            DB::table('sbu_projects')->whereIn('sbu_id', $removedSbuIds)->delete();
+            DB::table('sbu')->whereIn('id', $removedSbuIds)->delete();
         }
     }
 
     /**
-     * Return all members and summary statistics as JSON.
+     * Return all members and summary statistics as JSON from the Single Source of Truth (`companies`, `sbu`, `sbu_projects`).
+     * Uses 3 batch queries + short-TTL caching (eliminating N+1 queries and per-request Schema checks).
      */
-    public function index()
+    public function index(): JsonResponse
     {
-        $this->ensureJenisSbuColumn();
+        $cached = Cache::remember(self::DIRECTORY_CACHE_KEY, self::DIRECTORY_CACHE_TTL, function () {
+            $companies = DB::table('companies')->orderBy('id', 'asc')->get();
+            $companyIds = $companies->pluck('id')->all();
 
-        $members = Member::orderBy('id', 'asc')->get();
-        $total = $members->count();
+            $sbusByCompany = [];
+            $projectsByCompany = [];
 
-        $besarCount = $members->where('kualifikasi', 'Besar')->count();
-        $menengahCount = $members->where('kualifikasi', 'Menengah')->count();
-        $kecilCount = $members->where('kualifikasi', 'Kecil')->count();
+            if (!empty($companyIds)) {
+                $allSbus = DB::table('sbu')
+                    ->whereIn('company_id', $companyIds)
+                    ->orderBy('id', 'asc')
+                    ->get();
 
-        $besarPct = $total > 0 ? round(($besarCount / $total) * 100) : 0;
-        $menengahPct = $total > 0 ? round(($menengahCount / $total) * 100) : 0;
-        $kecilPct = $total > 0 ? round(($kecilCount / $total) * 100) : 0;
+                $sbuCompanyMap = [];
+                foreach ($allSbus as $s) {
+                    $cId = (int) $s->company_id;
+                    $sbusByCompany[$cId][] = $s;
+                    $sbuCompanyMap[(int) $s->id] = $s;
+                }
 
-        return response()->json([
-            'success' => true,
-            'is_admin' => Auth::check(),
-            'stats' => [
-                'total' => $total,
-                'besar_count' => $besarCount,
-                'menengah_count' => $menengahCount,
-                'kecil_count' => $kecilCount,
-                'besar_pct' => $besarPct,
-                'menengah_pct' => $menengahPct,
-                'kecil_pct' => $kecilPct,
-            ],
-            'members' => $members->map(function (Member $m) {
-                $arr = $m->toFrontendArray();
-                $arr['projects'] = [];
-                $compKategori = $m->sbu ?? 'Jasa Konstruksi';
+                $sbuIds = array_keys($sbuCompanyMap);
+                if (!empty($sbuIds)) {
+                    $allProjects = DB::table('sbu_projects')
+                        ->whereIn('sbu_id', $sbuIds)
+                        ->orderBy('id', 'asc')
+                        ->get();
 
-                // Always pull latest SBU rows & SBU Projects directly from sim-inkindo-dki tables if available
-                if (Schema::hasTable('companies') && Schema::hasTable('sbu')) {
-                    $comp = DB::table('companies')
-                        ->where('member_id', $m->id)
-                        ->orWhere('no_kta', $m->npa)
-                        ->first();
-                    if ($comp) {
-                        $compKategori = $comp->kategori_sbu ?: $compKategori;
-                        $sbuRows = DB::table('sbu')->where('company_id', $comp->id)->orderBy('id', 'asc')->get();
-                        $arr['sbuItems'] = $sbuRows->map(fn ($s) => [
-                            'code' => trim(($s->kode_kbli ?? '') . ' - ' . ($s->judul_kbli ?? ''), ' -'),
-                            'jenis' => $this->resolveJenisSbu($s->jenis_sbu ?? null, (string) ($s->kode_kbli ?? ''), (string) $compKategori),
-                            'kelas' => $s->kualifikasi ?: ($m->kualifikasi ?: 'Menengah'),
-                            'masaBerlaku' => !empty($s->masa_berlaku) ? date('d-m-Y', strtotime($s->masa_berlaku)) : '-',
-                            'subbidang' => [],
-                        ])->values()->all();
-
-                        if (Schema::hasTable('sbu_projects')) {
-                            $projectRows = DB::table('sbu_projects as p')
-                                ->join('sbu as s', 'p.sbu_id', '=', 's.id')
-                                ->where('s.company_id', $comp->id)
-                                ->select('p.*', 's.kode_kbli', 's.judul_kbli', 's.jenis_sbu')
-                                ->orderBy('p.id', 'asc')
-                                ->get();
-
-                            $arr['projects'] = $projectRows->map(function ($p) use ($compKategori) {
-                                $rawNilai = preg_replace('/[^0-9]/', '', (string) ($p->nilai_proyek ?? ''));
-                                $formattedNilai = $rawNilai !== ''
-                                    ? 'Rp ' . number_format((float) $rawNilai, 0, ',', '.')
-                                    : ($p->nilai_proyek ?: '-');
-
-                                return [
-                                    'id'             => $p->id,
-                                    'kode_kbli'      => $p->kode_kbli ?? '-',
-                                    'judul_kbli'     => $p->judul_kbli ?? '-',
-                                    'jenis_sbu'      => $this->resolveJenisSbu($p->jenis_sbu ?? null, (string) ($p->kode_kbli ?? ''), (string) $compKategori),
-                                    'nama_pekerjaan' => $p->nama_pekerjaan ?? '-',
-                                    'nilai_proyek'   => $formattedNilai,
-                                    'tahun_proyek'   => $p->tahun_proyek ?: '-',
-                                    'lama_proyek'    => $p->lama_proyek ?: '-',
-                                ];
-                            })->values()->all();
+                    foreach ($allProjects as $p) {
+                        $sbuObj = $sbuCompanyMap[(int) $p->sbu_id] ?? null;
+                        if ($sbuObj) {
+                            $p->kode_kbli = $sbuObj->kode_kbli ?? '-';
+                            $p->judul_kbli = $sbuObj->judul_kbli ?? '-';
+                            $p->jenis_sbu = $sbuObj->jenis_sbu ?? null;
+                            $projectsByCompany[(int) $sbuObj->company_id][] = $p;
                         }
                     }
                 }
+            }
 
-                if (!empty($arr['sbuItems']) && is_array($arr['sbuItems'])) {
-                    $arr['sbuItems'] = array_map(function ($it) use ($compKategori) {
-                        if (empty($it['jenis'])) {
-                            $parts = explode(' - ', (string) ($it['code'] ?? ''), 2);
-                            $it['jenis'] = $this->resolveJenisSbu(null, trim($parts[0] ?? ''), (string) $compKategori);
-                        }
-                        return $it;
-                    }, $arr['sbuItems']);
+            $total = $companies->count();
+            $besarCount = 0;
+            $menengahCount = 0;
+            $kecilCount = 0;
+            $formatted = [];
+
+            foreach ($companies as $comp) {
+                $kual = (string) ($comp->kualifikasi ?? '');
+                if ($kual === 'Besar') {
+                    $besarCount++;
+                } elseif ($kual === 'Menengah') {
+                    $menengahCount++;
+                } elseif ($kual === 'Kecil') {
+                    $kecilCount++;
                 }
 
-                return $arr;
-            })->values(),
+                $cId = (int) $comp->id;
+                $formatted[] = $this->formatCompanyForFrontend(
+                    $comp,
+                    $sbusByCompany[$cId] ?? [],
+                    $projectsByCompany[$cId] ?? []
+                );
+            }
+
+            return [
+                'stats' => [
+                    'total'          => $total,
+                    'besar_count'    => $besarCount,
+                    'menengah_count' => $menengahCount,
+                    'kecil_count'    => $kecilCount,
+                    'besar_pct'      => $total > 0 ? round(($besarCount / $total) * 100) : 0,
+                    'menengah_pct'   => $total > 0 ? round(($menengahCount / $total) * 100) : 0,
+                    'kecil_pct'      => $total > 0 ? round(($kecilCount / $total) * 100) : 0,
+                ],
+                'members' => $formatted,
+            ];
+        });
+
+        return response()->json([
+            'success'  => true,
+            'is_admin' => $this->isAdmin(),
+            'stats'    => $cached['stats'],
+            'members'  => $cached['members'],
         ]);
     }
 
     /**
-     * Store a newly created member in database.
+     * Store a newly created member directly into `companies` and `sbu` (Admin only).
      */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        if (!Auth::check()) {
+        if (!$this->isAdmin()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Akses ditolak. Silakan login sebagai Admin Kesekretariatan terlebih dahulu.',
+                'message' => 'Akses ditolak. Hanya Admin Kesekretariatan yang dapat menambah data anggota.',
             ], 403);
         }
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'npa' => ['required', 'string', 'max:100', 'unique:members,npa'],
-            'status' => ['required', 'string', 'max:50'],
-            'kualifikasi' => ['required', 'in:Besar,Menengah,Kecil'],
-            'wilayah' => ['required', 'string', 'max:100'],
-            'sbu' => ['required', 'string', 'max:150'],
-            'alamat_domisili' => ['nullable', 'string'],
-            'alamat_surat' => ['nullable', 'string'],
-            'telepon' => ['nullable', 'string', 'max:100'],
-            'fax' => ['nullable', 'string', 'max:100'],
-            'email' => ['nullable', 'string', 'max:150'],
-            'website' => ['nullable', 'string', 'max:255'],
-            'sbu_items' => ['nullable', 'array'],
-            'sbu_items.*.code' => ['required_with:sbu_items', 'string', 'max:255'],
-            'sbu_items.*.kelas' => ['nullable', 'string', 'max:50'],
+            'name'                    => ['required', 'string', 'max:255'],
+            'npa'                     => ['required', 'string', 'max:100', 'unique:companies,no_kta'],
+            'status'                  => ['required', 'string', 'max:50'],
+            'kualifikasi'             => ['required', 'in:Besar,Menengah,Kecil'],
+            'wilayah'                 => ['required', 'string', 'max:100'],
+            'sbu'                     => ['required', 'string', 'max:150'],
+            'alamat_domisili'         => ['nullable', 'string'],
+            'alamat_surat'            => ['nullable', 'string'],
+            'telepon'                 => ['nullable', 'string', 'max:100'],
+            'fax'                     => ['nullable', 'string', 'max:100'],
+            'email'                   => ['nullable', 'string', 'max:150'],
+            'website'                 => ['nullable', 'string', 'max:255'],
+            'sbu_items'               => ['nullable', 'array'],
+            'sbu_items.*.code'        => ['required_with:sbu_items', 'string', 'max:255'],
+            'sbu_items.*.kelas'       => ['nullable', 'string', 'max:50'],
             'sbu_items.*.masaBerlaku' => ['nullable', 'string', 'max:50'],
-            'sbu_items.*.subbidang' => ['nullable', 'array'],
+            'sbu_items.*.subbidang'   => ['nullable', 'array'],
         ], [
             'name.required' => 'Nama perusahaan wajib diisi.',
-            'npa.required' => 'Nomor Anggota (NPA) wajib diisi.',
-            'npa.unique' => 'Nomor Anggota (NPA) tersebut sudah terdaftar.',
+            'npa.required'  => 'Nomor Anggota (NPA) wajib diisi.',
+            'npa.unique'    => 'Nomor Anggota (NPA) tersebut sudah terdaftar.',
         ]);
 
-        $member = Member::create($validated);
-        $this->syncMemberToCi4Tables($member);
+        $now = now()->format('Y-m-d H:i:s');
+        $kategoriSbu = $this->mapSbuToCi4($validated['sbu']);
+        $ownerId = (int) (Auth::id() ?: 1);
+
+        $companyId = DB::transaction(function () use ($validated, $kategoriSbu, $ownerId, $now) {
+            $id = (int) DB::table('companies')->insertGetId([
+                'user_id'      => $ownerId,
+                'nama_pt'      => $validated['name'],
+                'nama_pjbu'    => '-',
+                'no_kta'       => $validated['npa'],
+                'status'       => $validated['status'] ?: 'Penuh',
+                'kualifikasi'  => $validated['kualifikasi'],
+                'wilayah'      => $validated['wilayah'],
+                'kategori_sbu' => $kategoriSbu,
+                'alamat_pt'    => $validated['alamat_domisili'] ?? '-',
+                'alamat_surat' => $validated['alamat_surat'] ?? ($validated['alamat_domisili'] ?? '-'),
+                'telepon'      => $validated['telepon'] ?? '-',
+                'fax'          => $validated['fax'] ?? '-',
+                'email'        => $validated['email'] ?? '-',
+                'website'      => $validated['website'] ?? '-',
+                'created_at'   => $now,
+                'updated_at'   => $now,
+            ]);
+
+            if (!empty($validated['sbu_items']) && is_array($validated['sbu_items'])) {
+                $this->syncCompanySbus($id, $ownerId, $kategoriSbu, $validated['kualifikasi'], $validated['sbu_items']);
+            }
+
+            return $id;
+        });
+
+        Cache::forget(self::DIRECTORY_CACHE_KEY);
+
+        $comp = DB::table('companies')->where('id', $companyId)->first();
+        $sbus = DB::table('sbu')->where('company_id', $companyId)->orderBy('id', 'asc')->get()->all();
 
         return response()->json([
             'success' => true,
             'message' => 'Data anggota berhasil ditambahkan.',
-            'member' => $member->toFrontendArray(),
+            'member'  => $comp ? $this->formatCompanyForFrontend($comp, $sbus, []) : null,
         ], 201);
     }
 
     /**
-     * Update the specified member in database.
+     * Update the specified company & its SBUs in database (Admin only).
      */
-    public function update(Request $request, Member $member)
+    public function update(Request $request, int $id): JsonResponse
     {
-        if (!Auth::check()) {
+        if (!$this->isAdmin()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Akses ditolak. Silakan login sebagai Admin Kesekretariatan terlebih dahulu.',
+                'message' => 'Akses ditolak. Hanya Admin Kesekretariatan yang dapat mengubah data anggota.',
             ], 403);
         }
 
+        $existing = DB::table('companies')->where('id', $id)->first();
+        if (!$existing) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data anggota tidak ditemukan.',
+            ], 404);
+        }
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'npa' => ['required', 'string', 'max:100', Rule::unique('members', 'npa')->ignore($member->id)],
-            'status' => ['required', 'string', 'max:50'],
-            'kualifikasi' => ['required', 'in:Besar,Menengah,Kecil'],
-            'wilayah' => ['required', 'string', 'max:100'],
-            'sbu' => ['required', 'string', 'max:150'],
-            'alamat_domisili' => ['nullable', 'string'],
-            'alamat_surat' => ['nullable', 'string'],
-            'telepon' => ['nullable', 'string', 'max:100'],
-            'fax' => ['nullable', 'string', 'max:100'],
-            'email' => ['nullable', 'string', 'max:150'],
-            'website' => ['nullable', 'string', 'max:255'],
-            'sbu_items' => ['nullable', 'array'],
-            'sbu_items.*.code' => ['required_with:sbu_items', 'string', 'max:255'],
-            'sbu_items.*.kelas' => ['nullable', 'string', 'max:50'],
+            'name'                    => ['required', 'string', 'max:255'],
+            'npa'                     => ['required', 'string', 'max:100', 'unique:companies,no_kta,' . $id],
+            'status'                  => ['required', 'string', 'max:50'],
+            'kualifikasi'             => ['required', 'in:Besar,Menengah,Kecil'],
+            'wilayah'                 => ['required', 'string', 'max:100'],
+            'sbu'                     => ['required', 'string', 'max:150'],
+            'alamat_domisili'         => ['nullable', 'string'],
+            'alamat_surat'            => ['nullable', 'string'],
+            'telepon'                 => ['nullable', 'string', 'max:100'],
+            'fax'                     => ['nullable', 'string', 'max:100'],
+            'email'                   => ['nullable', 'string', 'max:150'],
+            'website'                 => ['nullable', 'string', 'max:255'],
+            'sbu_items'               => ['nullable', 'array'],
+            'sbu_items.*.code'        => ['required_with:sbu_items', 'string', 'max:255'],
+            'sbu_items.*.kelas'       => ['nullable', 'string', 'max:50'],
             'sbu_items.*.masaBerlaku' => ['nullable', 'string', 'max:50'],
-            'sbu_items.*.subbidang' => ['nullable', 'array'],
+            'sbu_items.*.subbidang'   => ['nullable', 'array'],
         ], [
             'name.required' => 'Nama perusahaan wajib diisi.',
-            'npa.required' => 'Nomor Anggota (NPA) wajib diisi.',
-            'npa.unique' => 'Nomor Anggota (NPA) tersebut sudah digunakan anggota lain.',
+            'npa.required'  => 'Nomor Anggota (NPA) wajib diisi.',
+            'npa.unique'    => 'Nomor Anggota (NPA) tersebut sudah digunakan anggota lain.',
         ]);
 
-        $oldNpa = $member->npa;
-        $member->update($validated);
-        $this->syncMemberToCi4Tables($member, $oldNpa);
+        $now = now()->format('Y-m-d H:i:s');
+        $kategoriSbu = $this->mapSbuToCi4($validated['sbu']);
+        $ownerId = (int) ($existing->user_id ?: (Auth::id() ?: 1));
+
+        DB::transaction(function () use ($id, $validated, $kategoriSbu, $ownerId, $now) {
+            DB::table('companies')->where('id', $id)->update([
+                'nama_pt'      => $validated['name'],
+                'no_kta'       => $validated['npa'],
+                'status'       => $validated['status'] ?: 'Penuh',
+                'kualifikasi'  => $validated['kualifikasi'],
+                'wilayah'      => $validated['wilayah'],
+                'kategori_sbu' => $kategoriSbu,
+                'alamat_pt'    => $validated['alamat_domisili'] ?? '-',
+                'alamat_surat' => $validated['alamat_surat'] ?? ($validated['alamat_domisili'] ?? '-'),
+                'telepon'      => $validated['telepon'] ?? '-',
+                'fax'          => $validated['fax'] ?? '-',
+                'email'        => $validated['email'] ?? '-',
+                'website'      => $validated['website'] ?? '-',
+                'updated_at'   => $now,
+            ]);
+
+            if (array_key_exists('sbu_items', $validated) && is_array($validated['sbu_items'])) {
+                $this->syncCompanySbus($id, $ownerId, $kategoriSbu, $validated['kualifikasi'], $validated['sbu_items']);
+            }
+        });
+
+        Cache::forget(self::DIRECTORY_CACHE_KEY);
+
+        $comp = DB::table('companies')->where('id', $id)->first();
+        $sbus = DB::table('sbu')->where('company_id', $id)->orderBy('id', 'asc')->get()->all();
 
         return response()->json([
             'success' => true,
             'message' => 'Data anggota berhasil diperbarui.',
-            'member' => $member->toFrontendArray(),
+            'member'  => $comp ? $this->formatCompanyForFrontend($comp, $sbus, []) : null,
         ]);
     }
 
     /**
-     * Remove the specified member from database.
+     * Remove the specified company, its SBUs, and its SBU projects (Admin only).
      */
-    public function destroy(Member $member)
+    public function destroy(int $id): JsonResponse
     {
-        if (!Auth::check()) {
+        if (!$this->isAdmin()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Akses ditolak. Silakan login sebagai Admin Kesekretariatan terlebih dahulu.',
+                'message' => 'Akses ditolak. Hanya Admin Kesekretariatan yang dapat menghapus data anggota.',
             ], 403);
         }
 
-        if (Schema::hasTable('companies')) {
-            $comp = DB::table('companies')
-                ->where('member_id', $member->id)
-                ->orWhere('no_kta', $member->npa)
-                ->first();
-            if ($comp) {
-                if (Schema::hasTable('sbu')) {
-                    $sbus = DB::table('sbu')->where('company_id', $comp->id)->get();
-                    if (Schema::hasTable('sbu_projects')) {
-                        foreach ($sbus as $s) {
-                            DB::table('sbu_projects')->where('sbu_id', $s->id)->delete();
-                        }
-                    }
-                    DB::table('sbu')->where('company_id', $comp->id)->delete();
-                }
-                DB::table('companies')->where('id', $comp->id)->delete();
-            }
+        $existing = DB::table('companies')->where('id', $id)->first();
+        if (!$existing) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data anggota tidak ditemukan.',
+            ], 404);
         }
 
-        $member->delete();
+        DB::transaction(function () use ($id) {
+            $sbuIds = DB::table('sbu')->where('company_id', $id)->pluck('id')->all();
+            if (!empty($sbuIds)) {
+                DB::table('sbu_projects')->whereIn('sbu_id', $sbuIds)->delete();
+                DB::table('sbu')->whereIn('id', $sbuIds)->delete();
+            }
+            DB::table('companies')->where('id', $id)->delete();
+        });
+
+        Cache::forget(self::DIRECTORY_CACHE_KEY);
 
         return response()->json([
             'success' => true,

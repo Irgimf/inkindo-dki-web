@@ -1649,7 +1649,9 @@
         }
 
         window.addEventListener('inkindo:auth-changed', (e) => {
-            isAdminMode = Boolean(e.detail && e.detail.authenticated);
+            const detail = e.detail || {};
+            const role = detail.user && detail.user.role ? String(detail.user.role) : '';
+            isAdminMode = Boolean(detail.authenticated && (role === 'admin' || role === 'super_admin'));
             syncAdminControlsVisibility();
             renderTable();
         });

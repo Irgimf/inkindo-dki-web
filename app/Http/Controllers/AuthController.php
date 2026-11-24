@@ -186,6 +186,14 @@ class AuthController extends Controller
         $this->ensureSsoTable();
         $plainToken = Str::random(64);
 
+        // Bersihkan token SSO kedaluwarsa / sudah dipakai (> 1 jam)
+        DB::table('sso_tokens')
+            ->where(function ($q) {
+                $q->where('expires_at', '<', now()->subHour())
+                  ->orWhereNotNull('used_at');
+            })
+            ->delete();
+
         DB::table('sso_tokens')->insert([
             'user_id'     => Auth::id(),
             'token'       => hash('sha256', $plainToken),

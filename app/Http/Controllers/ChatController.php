@@ -61,6 +61,7 @@ class ChatController extends Controller
             $last = DB::table('ai_memories')->orderByDesc('id')->first();
             if ($last) {
                 DB::table('ai_memories')->where('id', $last->id)->delete();
+                Cache::forget('ai_chat_static_context_v1');
                 return "Koreksi terakhir (\"{$last->memory_note}\") berhasil dihapus dari memori AI.";
             }
             return "Saat ini belum ada data koreksi di memori AI.";
@@ -101,6 +102,7 @@ class ChatController extends Controller
             'created_by'       => Auth::id(),
             'created_at'       => now(),
         ]);
+        Cache::forget('ai_chat_static_context_v1');
 
         $ctxInfo = $lastUserQuestion !== '' ? " untuk pertanyaan \"{$lastUserQuestion}\"" : '';
         return "Terima kasih! Koreksi Anda{$ctxInfo} telah saya simpan secara permanen ke memori AI:\n\"{$noteContent}\"\n\nMulai sekarang saya akan mengikuti arahan tersebut saat menjawab pertanyaan terkait.";
@@ -346,11 +348,13 @@ class ChatController extends Controller
                 $memberStats['menengah'] = DB::table('companies')->where('kualifikasi', 'Menengah')->count();
                 $memberStats['kecil']    = DB::table('companies')->where('kualifikasi', 'Kecil')->count();
 
-                $companyList = DB::table('companies')
-                    ->orderBy('id', 'asc')
-                    ->limit(50)
-                    ->get(['id', 'nama_pt', 'nama_pjbu', 'no_kta', 'kualifikasi', 'wilayah', 'alamat_pt', 'kategori_sbu', 'status', 'telepon', 'email'])
-                    ->toArray();
+                $companyList = Cache::remember('ai_chat_static_context_v1', 120, function () {
+                    return DB::table('companies')
+                        ->orderBy('id', 'asc')
+                        ->limit(50)
+                        ->get(['id', 'nama_pt', 'no_kta', 'kualifikasi', 'wilayah', 'alamat_pt', 'kategori_sbu', 'status'])
+                        ->toArray();
+                });
 
                 if (!empty($keywords)) {
                     $cq = DB::table('companies');

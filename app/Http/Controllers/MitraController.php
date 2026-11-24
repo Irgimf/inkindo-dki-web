@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -11,6 +12,12 @@ class MitraController extends Controller
 {
     private function refreshExpiredMitra(): void
     {
+        // Hindari write-on-read (UPDATE di setiap GET request); jalankan maksimal 1x per jam
+        if (Cache::has('mitra_expired_checked_v1')) {
+            return;
+        }
+        Cache::put('mitra_expired_checked_v1', true, 3600);
+
         if (!Schema::hasTable('mitra_kerja') || !Schema::hasColumn('mitra_kerja', 'expired_at')) {
             return;
         }
@@ -24,77 +31,82 @@ class MitraController extends Controller
 
     public function index(): JsonResponse
     {
-        if (!Schema::hasTable('mitra_kerja')) {
-            return response()->json(['mitra' => []]);
-        }
-
         $this->refreshExpiredMitra();
 
-        $query = DB::table('mitra_kerja')->orderBy('id', 'asc');
-        if (Schema::hasColumn('mitra_kerja', 'status_kemitraan')) {
-            $query->where('status_kemitraan', 'active');
-        }
-        if (Schema::hasColumn('mitra_kerja', 'expired_at')) {
-            $query->where(function ($q) {
-                $q->whereNull('expired_at')
-                  ->orWhere('expired_at', '>=', date('Y-m-d'));
-            });
-        }
+        $result = Cache::remember('mitra_directory_v1', 60, function () {
+            if (!Schema::hasTable('mitra_kerja')) {
+                return [];
+            }
 
-        $mitraRows = $query->get();
-        $productsByMitra = [];
+            $query = DB::table('mitra_kerja')
+                ->where('status_kemitraan', 'active')
+                ->where(function ($q) {
+                    $q->whereNull('expired_at')
+                      ->orWhere('expired_at', '>=', date('Y-m-d'));
+                })
+                ->orderBy('id', 'asc');
 
-        if (Schema::hasTable('mitra_products')) {
-            $productRows = DB::table('mitra_products')->orderBy('id', 'asc')->get();
-            foreach ($productRows as $prod) {
-                $mId = (int) $prod->mitra_id;
-                $productsByMitra[$mId][] = [
-                    'id'               => (int) $prod->id,
-                    'nama_produk'      => $prod->nama_produk,
-                    'kategori_produk'  => $prod->kategori_produk ?: 'Produk Unggulan',
-                    'deskripsi_produk' => $prod->deskripsi_produk ?: '-',
-                    'spesifikasi'      => $prod->spesifikasi ?: '-',
-                    'gambar_produk'    => ltrim((string) ($prod->gambar_produk ?: ''), '/'),
+            $mitraRows = $query->get();
+            $productsByMitra = [];
+
+            $mitraIds = $mitraRows->pluck('id')->all();
+            if (!empty($mitraIds) && Schema::hasTable('mitra_products')) {
+                $productRows = DB::table('mitra_products')
+                    ->whereIn('mitra_id', $mitraIds)
+                    ->orderBy('id', 'asc')
+                    ->get();
+                foreach ($productRows as $prod) {
+                    $mId = (int) $prod->mitra_id;
+                    $productsByMitra[$mId][] = [
+                        'id'               => (int) $prod->id,
+                        'nama_produk'      => $prod->nama_produk,
+                        'kategori_produk'  => $prod->kategori_produk ?: 'Produk Unggulan',
+                        'deskripsi_produk' => $prod->deskripsi_produk ?: '-',
+                        'spesifikasi'      => $prod->spesifikasi ?: '-',
+                        'gambar_produk'    => ltrim((string) ($prod->gambar_produk ?: ''), '/'),
+                    ];
+                }
+            }
+
+            $bulanIndo = [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ];
+
+            $items = [];
+            foreach ($mitraRows as $row) {
+                $mId = (int) $row->id;
+                $rawDate = $row->approved_at ?? $row->updated_at ?? $row->created_at ?? null;
+                $tanggalIso = $rawDate ? substr((string) $rawDate, 0, 10) : date('Y-m-d');
+                $ts = strtotime($tanggalIso);
+                $tanggalLabel = $ts
+                    ? ((int) date('d', $ts) . ' ' . ($bulanIndo[(int) date('n', $ts)] ?? date('M', $ts)) . ' ' . date('Y', $ts))
+                    : 'Mitra Resmi';
+
+                $items[] = [
+                    'id'               => $mId,
+                    'nama_perusahaan'  => $row->nama_perusahaan,
+                    'slug'             => $row->slug,
+                    'kategori_bisnis'  => $row->kategori_bisnis ?: 'Mitra Strategis Konstruksi & Konsultansi',
+                    'logo'             => ltrim((string) ($row->logo ?: 'assets/logo-inkindo.webp'), '/'),
+                    'deskripsi'        => $row->deskripsi ?: '-',
+                    'alamat'           => $row->alamat ?: '-',
+                    'telepon'          => $row->telepon ?: '-',
+                    'email'            => $row->email ?: '-',
+                    'website'          => $row->website ?: '-',
+                    'durasi_tahun'     => (int) ($row->durasi_tahun ?? 1),
+                    'status_kemitraan' => $row->status_kemitraan ?? 'active',
+                    'expired_at'       => $row->expired_at ?? null,
+                    'tanggal'          => $tanggalIso,
+                    'tanggal_label'    => $tanggalLabel,
+                    'target_url'       => '/mitra-kerja/' . rawurlencode((string) $row->slug),
+                    'products'         => $productsByMitra[$mId] ?? [],
                 ];
             }
-        }
 
-        $bulanIndo = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
-
-        $result = [];
-        foreach ($mitraRows as $row) {
-            $mId = (int) $row->id;
-            $rawDate = $row->approved_at ?? $row->updated_at ?? $row->created_at ?? null;
-            $tanggalIso = $rawDate ? substr((string) $rawDate, 0, 10) : date('Y-m-d');
-            $ts = strtotime($tanggalIso);
-            $tanggalLabel = $ts
-                ? ((int) date('d', $ts) . ' ' . ($bulanIndo[(int) date('n', $ts)] ?? date('M', $ts)) . ' ' . date('Y', $ts))
-                : 'Mitra Resmi';
-
-            $result[] = [
-                'id'               => $mId,
-                'nama_perusahaan'  => $row->nama_perusahaan,
-                'slug'             => $row->slug,
-                'kategori_bisnis'  => $row->kategori_bisnis ?: 'Mitra Strategis Konstruksi & Konsultansi',
-                'logo'             => ltrim((string) ($row->logo ?: 'assets/logo-inkindo.webp'), '/'),
-                'deskripsi'        => $row->deskripsi ?: '-',
-                'alamat'           => $row->alamat ?: '-',
-                'telepon'          => $row->telepon ?: '-',
-                'email'            => $row->email ?: '-',
-                'website'          => $row->website ?: '-',
-                'durasi_tahun'     => (int) ($row->durasi_tahun ?? 1),
-                'status_kemitraan' => $row->status_kemitraan ?? 'active',
-                'expired_at'       => $row->expired_at ?? null,
-                'tanggal'          => $tanggalIso,
-                'tanggal_label'    => $tanggalLabel,
-                'target_url'       => '/mitra-kerja/' . rawurlencode((string) $row->slug),
-                'products'         => $productsByMitra[$mId] ?? [],
-            ];
-        }
+            return $items;
+        });
 
         return response()->json(['mitra' => $result]);
     }
