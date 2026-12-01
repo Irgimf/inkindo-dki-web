@@ -1,3 +1,101 @@
+@php
+    $ssrHomepageCms = \Illuminate\Support\Facades\Cache::remember('homepage_ssr_cms_v1', 15, function () {
+        $heroBackgrounds = [];
+        $heroBanners = [];
+        $bentoSlots = [1 => null, 2 => null, 3 => null];
+
+        try {
+            $bgRows = \Illuminate\Support\Facades\DB::table('cms_hero_backgrounds')
+                ->where('is_active', 1)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->get(['gambar']);
+            foreach ($bgRows as $bg) {
+                $g = ltrim(trim((string) ($bg->gambar ?? '')), '/');
+                if ($g !== '') {
+                    $heroBackgrounds[] = $g;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        try {
+            $bannerRows = \Illuminate\Support\Facades\DB::table('cms_hero_banners')
+                ->where('is_active', 1)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->get(['subjudul', 'judul', 'gambar', 'target_url']);
+            foreach ($bannerRows as $b) {
+                $heroBanners[] = [
+                    'subjudul'   => (string) ($b->subjudul ?? ''),
+                    'judul'      => (string) ($b->judul ?? ''),
+                    'gambar'     => ltrim(trim((string) ($b->gambar ?: 'assets/hero-bg.webp')), '/'),
+                    'target_url' => (string) ($b->target_url ?: '#berita'),
+                ];
+            }
+        } catch (\Throwable $e) {
+        }
+
+        try {
+            $slotRows = \Illuminate\Support\Facades\DB::table('cms_berita')
+                ->whereIn('homepage_slot', [1, 2, 3])
+                ->get(['homepage_slot', 'tipe', 'slug', 'judul', 'gambar', 'tanggal_label', 'kategori_label', 'badge']);
+            foreach ($slotRows as $r) {
+                $sNum = (int) ($r->homepage_slot ?? 0);
+                if (!isset($bentoSlots[$sNum])) {
+                    continue;
+                }
+                $tipe = (string) ($r->tipe ?? 'rilis');
+                $slug = (string) ($r->slug ?? '');
+                if ($tipe === 'emagazine') {
+                    $tUrl = 'read-magazine.html?id=' . rawurlencode($slug);
+                } elseif ($tipe === 'galeri' || $tipe === 'karya') {
+                    $tUrl = 'berita.html?tab=' . rawurlencode($tipe) . '&open=' . rawurlencode($slug);
+                } else {
+                    $tUrl = 'berita-detail.html?type=' . rawurlencode($tipe) . '&id=' . rawurlencode($slug);
+                }
+                $metaParts = array_filter([
+                    (string) ($r->tanggal_label ?? ''),
+                    (string) (($r->kategori_label ?? '') ?: ($r->badge ?? '')),
+                ]);
+                $bentoSlots[$sNum] = [
+                    'judul'      => (string) ($r->judul ?? ''),
+                    'gambar'     => ltrim(trim((string) ($r->gambar ?: 'assets/gambar.webp')), '/'),
+                    'meta'       => implode(' | ', $metaParts),
+                    'target_url' => $tUrl,
+                ];
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return [
+            'backgrounds' => $heroBackgrounds,
+            'banners'     => $heroBanners,
+            'bento'       => $bentoSlots,
+        ];
+    });
+
+    $ssrHeroBgs = !empty($ssrHomepageCms['backgrounds'])
+        ? $ssrHomepageCms['backgrounds']
+        : ['assets/jakartahome1.webp', 'assets/jakartahome3.webp'];
+
+    $ssrHeroBanners = !empty($ssrHomepageCms['banners'])
+        ? $ssrHomepageCms['banners']
+        : [
+            ['subjudul' => 'DPP Masa Bakti 2026–2030', 'judul' => 'Dewan Pengurus Provinsi INKINDO DKI Jakarta', 'gambar' => 'assets/hero-bg.webp', 'target_url' => '#tentang'],
+            ['subjudul' => 'Kemitraan Kampus', 'judul' => 'INKINDO DKI Goes to Campus', 'gambar' => 'assets/gambar.webp', 'target_url' => '#berita'],
+            ['subjudul' => 'Agenda Mendatang', 'judul' => 'Pelatihan Audit Internal ISO 37001', 'gambar' => 'assets/gambar2.webp', 'target_url' => '#berita'],
+            ['subjudul' => 'e-Magazine Edisi 79', 'judul' => 'Majalah INKINDO DKI Jakarta', 'gambar' => 'assets/gambar1.webp', 'target_url' => '#berita'],
+        ];
+
+    $ssrBento = $ssrHomepageCms['bento'];
+    $ssrBannerSig = array_map(
+        static fn ($b) => [$b['gambar'], $b['judul'], $b['subjudul'], $b['target_url']],
+        $ssrHeroBanners
+    );
+    $preloadHeroBanner = $ssrHeroBanners[0]['gambar'] ?? 'assets/hero-bg.webp';
+    $preloadHeroBg = $ssrHeroBgs[0] ?? 'assets/jakartahome1.webp';
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 
@@ -19,7 +117,8 @@
         <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     </noscript>
     <link rel="stylesheet" href="css/style.css?v=cerah16">
-    <link rel="preload" as="image" href="assets/hero-bg.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ $preloadHeroBg }}" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ $preloadHeroBanner }}" fetchpriority="high">
 </head>
 
 <body>
@@ -288,19 +387,17 @@
     <main>
         <!-- ================= HERO ================= -->
         <section class="hero" id="hero">
-            <div class="hero__bg hero__bg--a" id="hero-bg-a"></div>
+            <div class="hero__bg hero__bg--a" id="hero-bg-a" style="background-image: url('{{ $ssrHeroBgs[0] }}');"></div>
             <div class="hero__bg hero__bg--b" id="hero-bg-b"></div>
             <script>
                 (function () {
-                    var jakartaImages = [
-                        'assets/jakartahome1.webp',
-                        'assets/jakartahome3.webp'
-                    ];
+                    var jakartaImages = @json($ssrHeroBgs);
                     window.__JAKARTA_HERO_IMAGES = jakartaImages;
-                    var initIdx = Math.floor(Math.random() * jakartaImages.length);
+                    window.__SSR_HERO_BG_JSON = JSON.stringify(jakartaImages);
+                    var initIdx = jakartaImages.length > 1 ? Math.floor(Math.random() * jakartaImages.length) : 0;
                     window.__currentJakartaBgIndex = initIdx;
                     var elA = document.getElementById('hero-bg-a');
-                    if (elA) {
+                    if (elA && jakartaImages[initIdx]) {
                         elA.style.backgroundImage = "url('" + jakartaImages[initIdx] + "')";
                     }
                 })();
@@ -320,40 +417,22 @@
                         </div>
                     </div>
 
-                    <!-- Carousel banner -->
+                    <!-- Carousel banner (Server-Side Rendered langsung dari Admin CMS agar tidak glitch gambar lama) -->
                     <div class="carousel" id="hero-carousel">
                         <div class="carousel__track">
-                            <div class="carousel__slide is-active">
-                                <img src="assets/hero-bg.webp" alt="Dewan Pengurus Provinsi INKINDO DKI Jakarta" fetchpriority="high" decoding="sync">
-                                <div class="carousel__caption">
-                                    <span class="carousel__intro">DPP Masa Bakti 2026–2030</span>
-                                    <a href="#tentang" class="carousel__title">Dewan Pengurus Provinsi INKINDO DKI
-                                        Jakarta</a>
+                            @foreach ($ssrHeroBanners as $bIdx => $banner)
+                                <div class="carousel__slide {{ $bIdx === 0 ? 'is-active' : '' }}">
+                                    <img src="{{ $banner['gambar'] }}"
+                                        alt="{{ $banner['judul'] }}"
+                                        @if ($bIdx === 0) fetchpriority="high" decoding="sync" @else loading="lazy" decoding="async" @endif>
+                                    <div class="carousel__caption">
+                                        @if (!empty($banner['subjudul']))
+                                            <span class="carousel__intro">{{ $banner['subjudul'] }}</span>
+                                        @endif
+                                        <a href="{{ $banner['target_url'] }}" class="carousel__title">{{ $banner['judul'] }}</a>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="carousel__slide">
-                                <img src="assets/gambar.webp" alt="INKINDO DKI Goes to Campus" loading="lazy" decoding="async">
-                                <div class="carousel__caption">
-                                    <span class="carousel__intro">Kemitraan Kampus</span>
-                                    <a href="#berita" class="carousel__title">INKINDO DKI Goes to Campus</a>
-                                </div>
-                            </div>
-                            <div class="carousel__slide carousel__slide--graphic">
-                                <img src="assets/gambar2.webp" alt="Agenda Mendatang" loading="lazy" decoding="async">
-                                <span class="material-symbols-outlined carousel__graphic">verified_user</span>
-                                <div class="carousel__caption">
-                                    <span class="carousel__intro">Agenda Mendatang</span>
-                                    <a href="#berita" class="carousel__title">Pelatihan Audit Internal ISO 37001</a>
-                                </div>
-                            </div>
-                            <div class="carousel__slide carousel__slide--graphic carousel__slide--dark">
-                                <img src="assets/gambar1.webp" alt="Majalah INKINDO DKI Jakarta" loading="lazy" decoding="async">
-                                <span class="material-symbols-outlined carousel__graphic">auto_stories</span>
-                                <div class="carousel__caption">
-                                    <span class="carousel__intro">e-Magazine Edisi 79</span>
-                                    <a href="#berita" class="carousel__title">Majalah INKINDO DKI Jakarta</a>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
                         <button type="button" class="carousel__nav carousel__nav--prev" id="carousel-prev"
                             aria-label="Sebelumnya">
@@ -365,6 +444,9 @@
                         </button>
                         <div class="carousel__dots" id="carousel-dots"></div>
                     </div>
+                    <script>
+                        window.__SSR_HERO_BANNERS_JSON = JSON.stringify(@json($ssrBannerSig));
+                    </script>
 
                     <!-- Akses cepat  -->
                     <div class="hero-bottom-bar">
@@ -446,43 +528,43 @@
 
                 <div class="bento" id="homepage-bento-grid">
                     <!-- Card 1: Highlight (Slot 1) -->
-                    <a href="berita.html" class="bento__feature reveal" id="bento-slot-1" style="text-decoration: none; color: inherit; cursor: pointer; display: flex; flex-direction: column;">
+                    <a href="{{ $ssrBento[1]['target_url'] ?? 'berita.html' }}" class="bento__feature reveal" id="bento-slot-1" style="text-decoration: none; color: inherit; cursor: pointer; display: flex; flex-direction: column;">
                         <div class="bento__media">
-                            <img id="bento-slot-1-img" src="assets/gambar.webp"
-                                alt="Berita Utama INKINDO DKI Jakarta" fetchpriority="high" decoding="async">
+                            <img id="bento-slot-1-img" src="{{ $ssrBento[1]['gambar'] ?? 'assets/gambar.webp' }}"
+                                alt="{{ $ssrBento[1]['judul'] ?? 'Berita Utama INKINDO DKI Jakarta' }}" fetchpriority="high" decoding="async">
                         </div>
                         <div class="bento__body">
                             <div class="bento__meta" id="bento-slot-1-meta">
-                                Memuat...
+                                {{ $ssrBento[1]['meta'] ?? 'Memuat...' }}
                             </div>
-                            <h3 class="bento__heading" id="bento-slot-1-title">Memuat Berita Utama...</h3>
+                            <h3 class="bento__heading" id="bento-slot-1-title">{{ $ssrBento[1]['judul'] ?? 'Memuat Berita Utama...' }}</h3>
                         </div>
                     </a>
 
                     <div class="bento__side">
                         <!-- Card 2: Kanan Atas (Slot 2) -->
-                        <a href="berita.html" class="bento__card bento__card--horizontal reveal" id="bento-slot-2" style="text-decoration: none; color: inherit; cursor: pointer;">
+                        <a href="{{ $ssrBento[2]['target_url'] ?? 'berita.html' }}" class="bento__card bento__card--horizontal reveal" id="bento-slot-2" style="text-decoration: none; color: inherit; cursor: pointer;">
                             <div class="bento__media-side">
-                                <img id="bento-slot-2-img" src="assets/gambar2.webp" alt="Informasi" loading="lazy" decoding="async">
+                                <img id="bento-slot-2-img" src="{{ $ssrBento[2]['gambar'] ?? 'assets/gambar2.webp' }}" alt="{{ $ssrBento[2]['judul'] ?? 'Informasi' }}" loading="lazy" decoding="async">
                             </div>
                             <div class="bento__body-side">
                                 <div class="bento__meta" id="bento-slot-2-meta">
-                                    Memuat...
+                                    {{ $ssrBento[2]['meta'] ?? 'Memuat...' }}
                                 </div>
-                                <h3 class="bento__heading-side" id="bento-slot-2-title">Memuat Informasi...</h3>
+                                <h3 class="bento__heading-side" id="bento-slot-2-title">{{ $ssrBento[2]['judul'] ?? 'Memuat Informasi...' }}</h3>
                             </div>
                         </a>
 
                         <!-- Card 3: Kanan Bawah (Slot 3) -->
-                        <a href="berita.html" class="bento__card bento__card--horizontal reveal" id="bento-slot-3" style="text-decoration: none; color: inherit; cursor: pointer;">
+                        <a href="{{ $ssrBento[3]['target_url'] ?? 'berita.html' }}" class="bento__card bento__card--horizontal reveal" id="bento-slot-3" style="text-decoration: none; color: inherit; cursor: pointer;">
                             <div class="bento__media-side">
-                                <img id="bento-slot-3-img" src="assets/gambar1.webp" alt="Informasi" loading="lazy" decoding="async">
+                                <img id="bento-slot-3-img" src="{{ $ssrBento[3]['gambar'] ?? 'assets/gambar1.webp' }}" alt="{{ $ssrBento[3]['judul'] ?? 'Informasi' }}" loading="lazy" decoding="async">
                             </div>
                             <div class="bento__body-side">
                                 <div class="bento__meta" id="bento-slot-3-meta">
-                                    Memuat...
+                                    {{ $ssrBento[3]['meta'] ?? 'Memuat...' }}
                                 </div>
-                                <h3 class="bento__heading-side" id="bento-slot-3-title">Memuat Informasi...</h3>
+                                <h3 class="bento__heading-side" id="bento-slot-3-title">{{ $ssrBento[3]['judul'] ?? 'Memuat Informasi...' }}</h3>
                             </div>
                         </a>
                     </div>
@@ -520,6 +602,17 @@
 
                         function applyHeroBanners(banners) {
                             if (!Array.isArray(banners) || banners.length === 0) return;
+                            var incomingSig = JSON.stringify(banners.map(function (b) {
+                                return [
+                                    String(b.gambar || 'assets/hero-bg.webp').replace(/^\/+/, ''),
+                                    String(b.judul || ''),
+                                    String(b.subjudul || ''),
+                                    String(b.target_url || '#berita')
+                                ];
+                            }));
+                            if (window.__SSR_HERO_BANNERS_JSON && incomingSig === window.__SSR_HERO_BANNERS_JSON) {
+                                return;
+                            }
                             var oldCarousel = document.getElementById('hero-carousel');
                             if (!oldCarousel || !oldCarousel.parentNode) return;
 
@@ -653,6 +746,10 @@
 
                         function applyHeroBackgrounds(backgrounds) {
                             if (!Array.isArray(backgrounds) || backgrounds.length === 0) return;
+                            var normalized = backgrounds.map(function (g) { return String(g || '').replace(/^\/+/, ''); });
+                            if (window.__SSR_HERO_BG_JSON && JSON.stringify(normalized) === window.__SSR_HERO_BG_JSON) {
+                                return;
+                            }
                             var oldBgA = document.getElementById('hero-bg-a');
                             var oldBgB = document.getElementById('hero-bg-b');
                             if (!oldBgA || !oldBgB || !oldBgA.parentNode) return;

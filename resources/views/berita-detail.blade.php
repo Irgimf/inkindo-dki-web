@@ -900,10 +900,41 @@
                     if (md) md.setAttribute('content', item.ringkasan || item.judul);
                     document.getElementById('detail-section-title').textContent = sectionLabel;
 
+                    function sanitizeArticleHtml(dirtyHtml) {
+                        var allowedTags = { P:1, BR:1, H2:1, H3:1, H4:1, H5:1, UL:1, OL:1, LI:1, STRONG:1, B:1, EM:1, I:1, U:1, BLOCKQUOTE:1, A:1 };
+                        var doc = new DOMParser().parseFromString(dirtyHtml, 'text/html');
+                        function cleanNode(node) {
+                            Array.from(node.children).forEach(function (el) {
+                                if (!allowedTags[el.tagName]) {
+                                    el.remove();
+                                    return;
+                                }
+                                Array.from(el.attributes).forEach(function (attr) {
+                                    var n = attr.name.toLowerCase();
+                                    if (el.tagName === 'A' && n === 'href') {
+                                        var v = (attr.value || '').trim();
+                                        if (!/^(https?:\/\/|\/|#)/i.test(v)) {
+                                            el.removeAttribute('href');
+                                        }
+                                    } else {
+                                        el.removeAttribute(attr.name);
+                                    }
+                                });
+                                if (el.tagName === 'A' && el.hasAttribute('href')) {
+                                    el.setAttribute('target', '_blank');
+                                    el.setAttribute('rel', 'noopener noreferrer nofollow ugc');
+                                }
+                                cleanNode(el);
+                            });
+                        }
+                        cleanNode(doc.body);
+                        return doc.body.innerHTML;
+                    }
+
                     var rawBody = (item.konten || item.ringkasan || '').trim();
                     var body = '';
                     if (rawBody.indexOf('<p>') !== -1 || rawBody.indexOf('<h2>') !== -1 || rawBody.indexOf('<ul>') !== -1) {
-                        body = rawBody;
+                        body = sanitizeArticleHtml(rawBody);
                     } else {
                         body = rawBody.split(/\n\s*\n|\r?\n/).filter(function (p) { return p.trim() !== ''; }).map(function (p) {
                             return '<p>' + esc(p.trim()) + '</p>';

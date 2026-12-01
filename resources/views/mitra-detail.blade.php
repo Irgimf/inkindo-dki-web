@@ -501,12 +501,12 @@
         <div class="side-panel__content" data-content="login">
             <h3 class="side-panel__title">Login</h3>
             <ul class="panel-links">
-                <li><a href="http://localhost:8080/auth/login" target="_blank" rel="noopener noreferrer" class="panel-link">
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login" target="_blank" rel="noopener noreferrer" class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">groups</span>
                         <span><strong>Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
-                <li><a href="http://localhost:8080/mitra/login" target="_blank" rel="noopener noreferrer" class="panel-link">
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/login" target="_blank" rel="noopener noreferrer" class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">handshake</span>
                         <span><strong>Mitra Kerja</strong><small>Portal kolaborasi dan kemitraan</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
@@ -536,12 +536,12 @@
         <div class="side-panel__content" data-content="anggota">
             <h3 class="side-panel__title">Anggota</h3>
             <ul class="panel-links">
-                <li><a href="http://localhost:8080/auth/register" target="_blank" rel="noopener noreferrer" class="panel-link">
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register" target="_blank" rel="noopener noreferrer" class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">person_add</span>
                         <span><strong>Pendaftaran Anggota</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
-                <li><a href="http://localhost:8080/auth/login" target="_blank" rel="noopener noreferrer" class="panel-link">
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login" target="_blank" rel="noopener noreferrer" class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">autorenew</span>
                         <span><strong>Perpanjangan Anggota</strong><small>Herregistrasi keanggotaan tahunan</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
@@ -563,7 +563,7 @@
                         <span><strong>Ketentuan Mitra Kerja</strong><small>Syarat dan panduan kemitraan</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
-                <li><a href="http://localhost:8080/mitra/register" target="_blank" rel="noopener noreferrer" class="panel-link">
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/register" target="_blank" rel="noopener noreferrer" class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">how_to_reg</span>
                         <span><strong>Daftar Mitra Kerja</strong><small>Formulir registrasi kemitraan baru</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
@@ -764,7 +764,7 @@
                             <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
                             Kembali ke Halaman Mitra Kerja
                         </a>
-                        <a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/login" style="background: #f1f5f9; color: #0f172a; padding: 12px 24px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;">
+                        <a href="{{ rtrim(config('app.sim_url', '{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}'), '/') }}/mitra/login" style="background: #f1f5f9; color: #0f172a; padding: 12px 24px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;">
                             <span class="material-symbols-outlined" style="font-size: 18px;">autorenew</span>
                             Login Mitra (Perpanjang Kemitraan)
                         </a>
@@ -869,7 +869,7 @@
                     if (typeof window.__redirectToInkindoLogin === 'function') {
                         window.__redirectToInkindoLogin('#kontak-mitra');
                     } else {
-                        window.location.href = '{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login?next=' + encodeURIComponent(window.location.pathname + window.location.search + '#kontak-mitra');
+                        window.location.href = '{{ rtrim(config('app.sim_url', '{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}'), '/') }}/auth/login?next=' + encodeURIComponent(window.location.pathname + window.location.search + '#kontak-mitra');
                     }
                     return;
                 }

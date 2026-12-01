@@ -22,14 +22,14 @@ Route::get('/sso/switch-to-sim', [AuthController::class, 'switchToSim']);
 Route::get('/sso/logout', [AuthController::class, 'ssoLogout']);
 
 // Member CRUD API endpoints
-Route::get('/api/members', [MemberController::class, 'index']);
-Route::post('/api/members', [MemberController::class, 'store']);
-Route::put('/api/members/{id}', [MemberController::class, 'update'])->whereNumber('id');
-Route::delete('/api/members/{id}', [MemberController::class, 'destroy'])->whereNumber('id');
+Route::get('/api/members', [MemberController::class, 'index'])->middleware('throttle:60,1');
+Route::post('/api/members', [MemberController::class, 'store'])->middleware('throttle:30,1');
+Route::put('/api/members/{id}', [MemberController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1');
+Route::delete('/api/members/{id}', [MemberController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
 
 // Mitra Kerja API endpoints
-Route::get('/api/mitra', [MitraController::class, 'index']);
-Route::get('/api/mitra/{slug}', [MitraController::class, 'show']);
+Route::get('/api/mitra', [MitraController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/api/mitra/{slug}', [MitraController::class, 'show'])->middleware('throttle:60,1');
 Route::post('/api/mitra/{slug}/messages', [MitraController::class, 'storeMessage'])->middleware('throttle:5,1');
 
 // Klinik Konsultasi API endpoint
@@ -39,17 +39,17 @@ Route::post('/api/konsultasi/messages', [KonsultasiController::class, 'storeMess
 Route::post('/api/chat', [ChatController::class, 'reply'])->middleware('throttle:20,1');
 
 // CMS Berita & Informasi API endpoints
-Route::get('/api/cms/berita', [CmsBeritaController::class, 'index']);
-Route::get('/api/cms/berita/{slug}', [CmsBeritaController::class, 'show']);
+Route::get('/api/cms/berita', [CmsBeritaController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/api/cms/berita/{slug}', [CmsBeritaController::class, 'show'])->middleware('throttle:60,1');
 
 // CMS Tentang Kami API endpoint
-Route::get('/api/cms/tentang', [CmsTentangController::class, 'index']);
+Route::get('/api/cms/tentang', [CmsTentangController::class, 'index'])->middleware('throttle:60,1');
 // CMS Regulasi API endpoint
-Route::get('/api/cms/regulasi', [CmsRegulasiController::class, 'index']);
+Route::get('/api/cms/regulasi', [CmsRegulasiController::class, 'index'])->middleware('throttle:60,1');
 // CMS Lelang Lainnya API endpoint
-Route::get('/api/cms/lelang', [CmsLelangController::class, 'index']);
+Route::get('/api/cms/lelang', [CmsLelangController::class, 'index'])->middleware('throttle:60,1');
 // CMS Ketentuan Mitra Kerja API endpoint
-Route::get('/api/cms/ketentuan-mitra', [CmsKetentuanMitraController::class, 'index']);
+Route::get('/api/cms/ketentuan-mitra', [CmsKetentuanMitraController::class, 'index'])->middleware('throttle:60,1');
 
 // Fallback static asset handler (serves from public/ or falls back to sim-inkindo-dki/public)
 Route::get('/{folder}/{path}', function (string $folder, string $path) {
@@ -58,7 +58,8 @@ Route::get('/{folder}/{path}', function (string $folder, string $path) {
 
     if (!$fullPath || !$allowedRoot || !str_starts_with($fullPath, $allowedRoot . DIRECTORY_SEPARATOR) || !File::isFile($fullPath)) {
         if (in_array($folder, ['mitra_logos', 'cms_uploads'], true)) {
-            $altRoot = realpath(base_path('../sim-inkindo-dki/public/' . $folder));
+            $simPublicBase = rtrim((string) env('SIM_PUBLIC_PATH', base_path('../sim-inkindo-dki/public')), '/\\');
+            $altRoot = realpath($simPublicBase . DIRECTORY_SEPARATOR . $folder);
             $altFull = $altRoot ? realpath($altRoot . DIRECTORY_SEPARATOR . $path) : false;
             if ($altFull && $altRoot && str_starts_with($altFull, $altRoot . DIRECTORY_SEPARATOR) && File::isFile($altFull)) {
                 $fullPath = $altFull;

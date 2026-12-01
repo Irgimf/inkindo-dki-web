@@ -1895,8 +1895,13 @@
             }
 
             if (member.website && member.website !== '-') {
-                const href = member.website.startsWith('http') ? member.website : 'https://' + member.website;
-                modalWebsite.innerHTML = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(member.website)}</a>`;
+                const rawSite = String(member.website).trim();
+                if (/^(javascript|data|vbscript):/i.test(rawSite)) {
+                    modalWebsite.textContent = '-';
+                } else {
+                    const href = /^https?:\/\//i.test(rawSite) ? rawSite : 'https://' + rawSite.replace(/^\/+/, '');
+                    modalWebsite.innerHTML = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${escapeHtml(rawSite)}</a>`;
+                }
             } else {
                 modalWebsite.textContent = '-';
             }
