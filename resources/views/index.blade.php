@@ -103,6 +103,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>INKINDO DKI Jakarta</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/icon/inkindo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icon/inkindo.png') }}">
     <meta name="description"
         content="DPP INKINDO DKI Jakarta menaungi 900+ badan usaha konsultan profesional dengan standar integritas, kepatuhan SMAP, dan layanan anggota digital terintegrasi.">
     <link rel="preconnect" href="https://fonts.googleapis.com">

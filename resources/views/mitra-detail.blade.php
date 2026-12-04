@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="/">
     <title id="page-title">Profil Mitra Kerja – DPP INKINDO DKI Jakarta</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/icon/inkindo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icon/inkindo.png') }}">
     <meta name="description" content="Profil dan katalog produk Mitra Kerja resmi DPP INKINDO DKI Jakarta.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
