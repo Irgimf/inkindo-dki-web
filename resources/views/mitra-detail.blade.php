@@ -766,7 +766,7 @@
                             <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
                             Kembali ke Halaman Mitra Kerja
                         </a>
-                        <a href="{{ rtrim(config('app.sim_url', '{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}'), '/') }}/mitra/login" style="background: #f1f5f9; color: #0f172a; padding: 12px 24px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;">
+                        <a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/login" style="background: #f1f5f9; color: #0f172a; padding: 12px 24px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;">
                             <span class="material-symbols-outlined" style="font-size: 18px;">autorenew</span>
                             Login Mitra (Perpanjang Kemitraan)
                         </a>
@@ -871,7 +871,7 @@
                     if (typeof window.__redirectToInkindoLogin === 'function') {
                         window.__redirectToInkindoLogin('#kontak-mitra');
                     } else {
-                        window.location.href = '{{ rtrim(config('app.sim_url', '{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}'), '/') }}/auth/login?next=' + encodeURIComponent(window.location.pathname + window.location.search + '#kontak-mitra');
+                        window.location.href = '{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login?next=' + encodeURIComponent(window.location.pathname + window.location.search + '#kontak-mitra');
                     }
                     return;
                 }
