@@ -556,280 +556,157 @@
             font-weight: 600;
         }
 
-        /* Leader Highlight Card (Ketua) */
-        .leader-card {
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        /* Modern Vertical Stacked List Layout (Unified Panels) */
+        .org-panels-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .org-panel {
             border: 1px solid #e2e8f0;
-            border-left: 6px solid #0B62A2;
             border-radius: 12px;
-            padding: 20px 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        .leader-card.leader-card--plain {
-            background: #f8fafc;
-            border-left: 1px solid #e2e8f0;
-        }
-
-        .leader-card__role {
-            font-size: 12px;
-            font-weight: 700;
-            color: #0B62A2;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            margin-bottom: 4px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .leader-card__name {
-            font-size: 20px;
-            font-weight: 800;
-            color: #0f172a;
-            margin: 0;
-        }
-
-        .leader-card__tag {
             background: #ffffff;
-            color: #0B62A2;
-            border: 1px solid rgba(11, 98, 162, 0.2);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: 600;
+            overflow: hidden;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.025);
         }
 
-        /* Section Sub-headings in Org */
-        .org-sub-title {
-            font-size: 17px;
-            font-weight: 700;
-            color: #0f172a;
-            margin: 28px 0 16px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .org-sub-title .num-badge {
-            width: 26px;
-            height: 26px;
-            background: #0B62A2;
-            color: #ffffff;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        /* Officers Table / Row List */
-        .officers-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 14px;
-            margin-bottom: 24px;
-        }
-
-        .officer-item {
+        .org-panel__head {
             background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 22px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
             gap: 12px;
         }
 
-        .officer-item.is-highlighted {
-            background: #eff6ff;
-            border-color: #bfdbfe;
-            border-left: 4px solid #0B62A2;
-            box-shadow: 0 2px 8px rgba(11, 98, 162, 0.08);
-        }
-
-        .officer-item.is-highlighted .officer-item__role {
-            color: #0B62A2;
+        .org-panel__title {
+            margin: 0;
+            font-size: 16px;
             font-weight: 700;
+            color: #0B62A2;
+            letter-spacing: 0.01em;
         }
 
-        .officer-item__role {
-            font-size: 13px;
-            color: #64748b;
-            font-weight: 500;
+        .org-subhead {
+            padding: 12px 22px 6px;
+            margin-top: 6px;
+            border-top: 1px solid #e2e8f0;
+            background: #fcfdff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
-        .officer-item__name {
+        .org-subhead--first {
+            margin-top: 0;
+            border-top: none;
+        }
+
+        .org-subhead--nested {
+            padding: 8px 22px 4px 44px;
+            margin-top: 2px;
+            border-top: 1px dashed #e2e8f0;
+            background: #ffffff;
+        }
+
+        .org-subhead--nested.org-subhead--first {
+            margin-top: 0;
+            border-top: none;
+        }
+
+        .org-subhead--nested .org-subhead__title {
+            font-size: 13.5px;
+            color: #1e293b;
+        }
+
+        .org-subhead__badge {
+            background: rgba(11, 98, 162, 0.1);
+            color: #0B62A2;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+            line-height: 1.4;
+        }
+
+        .org-subhead__title {
+            margin: 0;
             font-size: 14px;
-            color: #0f172a;
-            font-weight: 600;
-            text-align: right;
-            max-width: 65%;
-        }
-
-        /* Bidang Cards Grid (12 Bidang) */
-        .bidang-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .bidang-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
-            transition: all 0.2s ease;
-        }
-
-        .bidang-card:hover {
-            border-color: #0B62A2;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 14px rgba(11, 98, 162, 0.12);
-        }
-
-        .bidang-card__head {
-            background: #f8fafc;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 12px 16px;
-            font-size: 13px;
             font-weight: 700;
-            color: #0B62A2;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 52px;
+            color: #0f172a;
         }
 
-        .bidang-card__body {
-            padding: 14px 16px;
+        .org-stack-rows {
             display: flex;
             flex-direction: column;
-            gap: 10px;
         }
 
-        .bidang-person {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 8px;
-            font-size: 12px;
-        }
-
-        .bidang-person.is-highlighted {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            border-left: 3px solid #0B62A2;
-            border-radius: 6px;
-            padding: 6px 8px;
-        }
-
-        .bidang-person.is-highlighted .bidang-person__role {
-            color: #0B62A2;
-            font-weight: 700;
-        }
-
-        .bidang-person__role {
-            color: #64748b;
-            font-weight: 500;
-            flex-shrink: 0;
-        }
-
-        .bidang-person__name {
-            color: #0f172a;
-            font-weight: 600;
-            text-align: right;
-        }
-
-        /* Badan Badan Accordion / Cards */
-        .badan-grid {
+        .org-stack-row {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
+            grid-template-columns: 150px 10px minmax(0, 1fr);
+            gap: 4px 10px;
+            align-items: start;
+            padding: 9px 22px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.15s ease;
         }
 
-        .badan-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        .org-panel--med-role .org-stack-row {
+            grid-template-columns: 225px 10px minmax(0, 1fr);
         }
 
-        .badan-card__head {
-            background: #0B62A2;
-            color: #ffffff;
-            padding: 14px 18px;
-            font-size: 15px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 10px;
+        .org-panel--wide-role .org-stack-row {
+            grid-template-columns: 265px 10px minmax(0, 1fr);
         }
 
-        .badan-card__badge {
-            background: rgba(255, 255, 255, 0.2);
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            font-size: 12px;
-            font-weight: 700;
+        .org-stack-rows--indented .org-stack-row {
+            padding-left: 44px;
         }
 
-        .badan-card__body {
-            padding: 16px 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .badan-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-bottom: 8px;
-            border-bottom: 1px dashed #f1f5f9;
-            font-size: 13px;
-        }
-
-        .badan-row.is-highlighted {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            border-left: 3px solid #0B62A2;
-            border-radius: 6px;
-            padding: 7px 10px;
-            border-bottom-style: solid;
-        }
-
-        .badan-row.is-highlighted .badan-row__role {
-            color: #0B62A2;
-            font-weight: 700;
-        }
-
-        .badan-row:last-child {
+        .org-stack-rows .org-stack-row:last-child {
             border-bottom: none;
-            padding-bottom: 0;
         }
 
-        .badan-row__role {
-            color: #64748b;
+        .org-stack-row:hover {
+            background: #f8fafc;
         }
 
-        .badan-row__name {
+        .org-stack-row__role {
+            font-size: 13.5px;
             font-weight: 600;
+            color: #475569;
+            line-height: 1.45;
+        }
+
+        .org-stack-row__colon {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #64748b;
+            line-height: 1.45;
+            text-align: center;
+        }
+
+        .org-stack-row__person {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .org-stack-row__name {
+            font-size: 14.5px;
+            font-weight: 700;
             color: #0f172a;
-            text-align: right;
-            max-width: 65%;
+            line-height: 1.45;
+        }
+
+        .org-stack-row__company {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #64748b;
+            line-height: 1.4;
         }
 
         /* Responsive Layout */
@@ -847,14 +724,6 @@
             .kode-etik-flat-grid {
                 grid-template-columns: 1fr;
                 gap: 24px;
-            }
-
-            .bidang-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .badan-grid {
-                grid-template-columns: 1fr;
             }
         }
 
@@ -901,12 +770,40 @@
                 gap: 20px;
             }
 
-            .officers-grid {
-                grid-template-columns: 1fr;
+            .org-panel__head,
+            .org-subhead {
+                padding-left: 16px;
+                padding-right: 16px;
             }
 
-            .bidang-grid {
-                grid-template-columns: 1fr;
+            .org-subhead--nested {
+                padding-left: 28px;
+                padding-right: 16px;
+            }
+
+            .org-stack-row,
+            .org-panel--med-role .org-stack-row,
+            .org-panel--wide-role .org-stack-row {
+                display: block;
+                padding: 10px 16px;
+            }
+
+            .org-stack-rows--indented .org-stack-row {
+                padding-left: 28px;
+            }
+
+            .org-stack-row__role {
+                font-size: 12.5px;
+                margin-bottom: 2px;
+            }
+
+            .org-stack-row__role::after {
+                content: " :";
+                color: #64748b;
+            }
+
+            .org-stack-row__colon {
+                display: none;
             }
 
             .regulasi-top-row {
@@ -1272,10 +1169,6 @@
 
                 <!-- Subjudul Filter Pills -->
                 <div class="sub-category-bar">
-                    <span class="sub-category-bar__label">
-                        <span class="material-symbols-outlined" style="font-size: 18px;">account_tree</span>
-                        Sub Unit:
-                    </span>
                     @foreach (($units ?? []) as $unitIdx => $unit)
                         <button type="button"
                             class="sub-tab-btn {{ $unitIdx === 0 ? 'is-active ' : '' }}struktur-filter-btn"
@@ -1316,128 +1209,107 @@
                                 <h3 class="org-empty-title">Data Belum Tersedia</h3>
                             </div>
                         @else
-                            @php $gIdx = 0; @endphp
-                            @while ($gIdx < $gCount)
-                                @php
-                                    $grp = $unitGroups[$gIdx];
-                                    $tipe = $grp['tipe_tampilan'] ?? 'officers';
-                                @endphp
-
-                                @if ($tipe === 'leader')
-                                    @foreach ($grp['members'] as $m)
-                                        <div class="leader-card{{ empty($m['is_highlight']) ? ' leader-card--plain' : '' }}">
-                                            <div>
-                                                <div class="leader-card__role">
-                                                    <span class="material-symbols-outlined" style="font-size: 16px;">star</span>
-                                                    {{ $m['jabatan'] }}
-                                                </div>
-                                                <h3 class="leader-card__name">{{ $m['nama'] }}</h3>
-                                            </div>
-                                            @php $leaderTag = $m['keterangan_badge'] ?: ($grp['nama_kelompok'] ?? ''); @endphp
-                                            @if (!empty($leaderTag))
-                                                <span class="leader-card__tag">{{ $leaderTag }}</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                    @php $gIdx++; @endphp
-
-                                @elseif ($tipe === 'officers')
-                                    @if (!empty($grp['kode_badge']))
-                                        <h4 class="org-sub-title">
-                                            <span class="num-badge">{{ $grp['kode_badge'] }}</span>
-                                            {{ $grp['nama_kelompok'] }}
-                                        </h4>
-                                    @elseif ($gCount > 1 && !empty($grp['nama_kelompok']))
-                                        <h4 class="org-sub-title">
-                                            {{ $grp['nama_kelompok'] }}
-                                        </h4>
-                                    @endif
-                                    <div class="officers-grid">
-                                        @foreach ($grp['members'] as $m)
-                                            <div class="officer-item{{ !empty($m['is_highlight']) ? ' is-highlighted' : '' }}">
-                                                <span class="officer-item__role">{{ $m['jabatan'] }}</span>
-                                                <span class="officer-item__name">{{ $m['nama'] }}</span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                    @php $gIdx++; @endphp
-
-                                @elseif ($tipe === 'bidang')
-                                    @php
-                                        $bidangRun = [];
-                                        while ($gIdx < $gCount && (($unitGroups[$gIdx]['tipe_tampilan'] ?? '') === 'bidang')) {
-                                            $bidangRun[] = $unitGroups[$gIdx];
-                                            $gIdx++;
+                            @php
+                                $panels = [];
+                                foreach ($unitGroups as $grp) {
+                                    $panelKey = trim((string) ($grp['section_label'] ?? ''));
+                                    $key = $panelKey !== '' ? $panelKey : '__nohead__';
+                                    if (!isset($panels[$key])) {
+                                        $panels[$key] = [
+                                            'title'  => $panelKey,
+                                            'groups' => [],
+                                            'maxLen' => 0,
+                                        ];
+                                    }
+                                    $panels[$key]['groups'][] = $grp;
+                                    foreach ($grp['members'] as $m) {
+                                        $len = mb_strlen(trim((string) ($m['jabatan'] ?? '')));
+                                        if ($len > $panels[$key]['maxLen']) {
+                                            $panels[$key]['maxLen'] = $len;
                                         }
-                                        $firstBidang = $bidangRun[0];
-                                        $bidangLabel = trim((string) ($firstBidang['section_label'] ?? 'Bidang Kerja'));
+                                    }
+                                }
+                            @endphp
+                            <div class="org-panels-wrap">
+                                @foreach ($panels as $panel)
+                                    @php
+                                        $roleClass = $panel['maxLen'] > 32
+                                            ? ' org-panel--wide-role'
+                                            : ($panel['maxLen'] > 20 ? ' org-panel--med-role' : '');
                                     @endphp
-                                    <h4 class="org-sub-title">
-                                        @if (!empty($firstBidang['kode_badge']))
-                                            <span class="num-badge">{{ $firstBidang['kode_badge'] }}</span>
+                                    <div class="org-panel{{ $roleClass }}">
+                                        @if (!empty($panel['title']))
+                                            <div class="org-panel__head">
+                                                <h3 class="org-panel__title">{{ $panel['title'] }}</h3>
+                                            </div>
                                         @endif
-                                        {{ count($bidangRun) }} {{ $bidangLabel }}
-                                    </h4>
-                                    <div class="bidang-grid">
-                                        @foreach ($bidangRun as $bGrp)
-                                            <div class="bidang-card">
-                                                <div class="bidang-card__head">{{ $bGrp['nama_kelompok'] }}</div>
-                                                <div class="bidang-card__body">
-                                                    @foreach ($bGrp['members'] as $bm)
-                                                        <div class="bidang-person{{ !empty($bm['is_highlight']) ? ' is-highlighted' : '' }}">
-                                                            <span class="bidang-person__role">{{ rtrim($bm['jabatan'], ':') }}:</span>
-                                                            <span class="bidang-person__name">{{ $bm['nama'] }}</span>
-                                                        </div>
-                                                    @endforeach
+                                        @php
+                                            $lastParentHeading = null;
+                                            $hasActiveBadgeSection = false;
+                                        @endphp
+                                        @foreach ($panel['groups'] as $grpIdx => $grp)
+                                            @php
+                                                $rawGroupName = trim((string) ($grp['nama_kelompok'] ?? ''));
+                                                $rawBadge = trim((string) ($grp['kode_badge'] ?? ''));
+                                                $hasPrefixSplit = strpos($rawGroupName, ' — ') !== false;
+                                                if ($hasPrefixSplit) {
+                                                    [$parentTitle, $childTitle] = array_map('trim', explode(' — ', $rawGroupName, 2));
+                                                } else {
+                                                    $parentTitle = $rawGroupName;
+                                                    $childTitle = '';
+                                                }
+
+                                                $showParentSubhead = false;
+                                                $showNestedSubhead = false;
+                                                $renderParentBadge = false;
+
+                                                if ($hasPrefixSplit) {
+                                                    if ($parentTitle !== $lastParentHeading) {
+                                                        $showParentSubhead = true;
+                                                        $renderParentBadge = $rawBadge !== '';
+                                                        $hasActiveBadgeSection = $renderParentBadge;
+                                                        $lastParentHeading = $parentTitle;
+                                                    }
+                                                    $showNestedSubhead = $childTitle !== '';
+                                                } else {
+                                                    $lastParentHeading = null;
+                                                    $showParentSubhead = $rawGroupName !== '' && !(count($panel['groups']) === 1 && $rawGroupName === $panel['title']);
+                                                    $renderParentBadge = $showParentSubhead && $rawBadge !== '' && !str_starts_with($rawGroupName, $rawBadge);
+                                                    $hasActiveBadgeSection = $renderParentBadge;
+                                                }
+                                                $indentRows = $hasActiveBadgeSection || $showNestedSubhead;
+                                            @endphp
+                                            @if ($showParentSubhead)
+                                                <div class="org-subhead{{ $grpIdx === 0 ? ' org-subhead--first' : '' }}">
+                                                    @if ($renderParentBadge)
+                                                        <span class="org-subhead__badge">{{ $rawBadge }}</span>
+                                                    @endif
+                                                    <h4 class="org-subhead__title">{{ $parentTitle }}</h4>
                                                 </div>
+                                            @endif
+                                            @if ($showNestedSubhead)
+                                                <div class="org-subhead org-subhead--nested{{ (!$showParentSubhead && $grpIdx === 0) ? ' org-subhead--first' : '' }}">
+                                                    <h5 class="org-subhead__title">{{ $childTitle }}</h5>
+                                                </div>
+                                            @endif
+                                            <div class="org-stack-rows{{ $indentRows ? ' org-stack-rows--indented' : '' }}">
+                                                @foreach ($grp['members'] as $m)
+                                                    <div class="org-stack-row">
+                                                        <div class="org-stack-row__role">{{ rtrim($m['jabatan'], ':') }}</div>
+                                                        <div class="org-stack-row__colon" aria-hidden="true">:</div>
+                                                        <div class="org-stack-row__person">
+                                                            <div class="org-stack-row__name">{{ $m['nama'] }}</div>
+                                                            @if (!empty($m['keterangan_badge']))
+                                                                <div class="org-stack-row__company">{{ $m['keterangan_badge'] }}</div>
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                @endforeach
                                             </div>
                                         @endforeach
                                     </div>
-
-                                @elseif ($tipe === 'badan')
-                                    @php
-                                        $badanRun = [];
-                                        while ($gIdx < $gCount && (($unitGroups[$gIdx]['tipe_tampilan'] ?? '') === 'badan')) {
-                                            $badanRun[] = $unitGroups[$gIdx];
-                                            $gIdx++;
-                                        }
-                                    @endphp
-                                    <div class="badan-grid">
-                                        @foreach ($badanRun as $bdGrp)
-                                            <div class="badan-card"@if (!empty($bdGrp['is_full_width'])) style="grid-column: 1 / -1;"@endif>
-                                                <div class="badan-card__head">
-                                                    @if (!empty($bdGrp['kode_badge']))
-                                                        <span class="badan-card__badge">{{ $bdGrp['kode_badge'] }}</span>
-                                                    @endif
-                                                    {{ $bdGrp['nama_kelompok'] }}
-                                                </div>
-                                                <div class="badan-card__body">
-                                                    @if (!empty($bdGrp['is_full_width']))
-                                                        <div class="officers-grid" style="margin-bottom: 0;">
-                                                            @foreach ($bdGrp['members'] as $bm)
-                                                                <div class="officer-item{{ !empty($bm['is_highlight']) ? ' is-highlighted' : '' }}">
-                                                                    <span class="officer-item__role">{{ rtrim($bm['jabatan'], ':') }}:</span>
-                                                                    <span class="officer-item__name">{{ $bm['nama'] }}</span>
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    @else
-                                                        @foreach ($bdGrp['members'] as $bm)
-                                                            <div class="badan-row{{ !empty($bm['is_highlight']) ? ' is-highlighted' : '' }}">
-                                                                <span class="badan-row__role">{{ $bm['jabatan'] }}</span>
-                                                                <span class="badan-row__name">{{ $bm['nama'] }}</span>
-                                                            </div>
-                                                        @endforeach
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
-
-                                @else
-                                    @php $gIdx++; @endphp
-                                @endif
-                            @endwhile
+                                @endforeach
+                            </div>
                         @endif
                     </section>
                 @endforeach
