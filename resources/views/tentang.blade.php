@@ -1530,7 +1530,7 @@
         });
     </script>
 
-    <script src="js/script.js?v=cerah15"></script>
+    <script src="js/script.js?v=cerah18"></script>
 </body>
 
 </html>

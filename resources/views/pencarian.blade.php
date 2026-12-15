@@ -1085,7 +1085,7 @@
 
     @include('partials.footer')
 
-    <script src="js/script.js?v=cerah15"></script>
+    <script src="js/script.js?v=cerah18"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const pageSearchForm = document.getElementById('page-search-form');

@@ -1447,10 +1447,118 @@
         window.location.href = simUrl + '/auth/login?next=' + encodeURIComponent(nextPath);
     };
 
-    // Pastikan semua link Login/Register SIM-INKINDO di side-panel selalu terbuka di tab yang sama,
-    // dan jika user sudah login, langsung redirect SSO ke dashboard SIM-INKINDO tanpa login ulang.
+    function showAlreadyLoggedInModal() {
+        const existingModal = document.getElementById('inkindo-already-login-modal');
+        if (existingModal) existingModal.remove();
+
+        if (!document.getElementById('inkindo-already-login-style')) {
+            const styleEl = document.createElement('style');
+            styleEl.id = 'inkindo-already-login-style';
+            styleEl.textContent = `
+                @keyframes inkindoWarnOverlayIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+                @keyframes inkindoWarnCardIn {
+                    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+                    to { opacity: 1; transform: translateY(0) scale(1); }
+                }
+                #inkindo-already-login-modal {
+                    animation: inkindoWarnOverlayIn 0.18s ease-out forwards;
+                }
+                #inkindo-already-login-modal .inkindo-warn-card {
+                    animation: inkindoWarnCardIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                }
+                #inkindo-already-login-modal .inkindo-warn-btn {
+                    flex: 1;
+                    padding: 10px 16px;
+                    border-radius: 10px;
+                    font-family: inherit;
+                    font-size: 14px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+                }
+                #inkindo-already-login-modal .inkindo-warn-btn--cancel {
+                    border: 1px solid #cbd5e1;
+                    background: #f8fafc;
+                    color: #334155;
+                }
+                #inkindo-already-login-modal .inkindo-warn-btn--cancel:hover {
+                    background: #e2e8f0;
+                    border-color: #94a3b8;
+                    color: #0f172a;
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+                }
+                #inkindo-already-login-modal .inkindo-warn-btn--logout {
+                    border: none;
+                    background: #dc2626;
+                    color: #ffffff;
+                    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.24);
+                }
+                #inkindo-already-login-modal .inkindo-warn-btn--logout:hover {
+                    background: #b91c1c;
+                    transform: translateY(-2px);
+                    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.36);
+                }
+                #inkindo-already-login-modal .inkindo-warn-btn:active {
+                    transform: translateY(0) scale(0.98);
+                }
+            `;
+            document.head.appendChild(styleEl);
+        }
+
+        const overlay = document.createElement('div');
+        overlay.id = 'inkindo-already-login-modal';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-labelledby', 'inkindo-already-login-title');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+        overlay.innerHTML = `
+            <div class="inkindo-warn-card" style="background:#ffffff;border-radius:18px;max-width:400px;width:100%;padding:26px 24px 22px;box-shadow:0 24px 60px rgba(15,23,42,0.28);text-align:center;font-family:inherit;border:1px solid #e2e8f0;">
+                <div style="width:52px;height:52px;border-radius:50%;background:#fef3c7;color:#d97706;display:inline-flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                    <span class="material-symbols-outlined" style="font-size:28px;">warning</span>
+                </div>
+                <h3 id="inkindo-already-login-title" style="margin:0 0 8px;font-size:18px;font-weight:700;color:#0f172a;">Peringatan</h3>
+                <p style="margin:0 0 22px;font-size:14px;line-height:1.55;color:#475569;">Anda telah login dan harus logout terlebih dahulu</p>
+                <div style="display:flex;gap:10px;justify-content:center;">
+                    <button type="button" id="inkindo-already-login-cancel" class="inkindo-warn-btn inkindo-warn-btn--cancel">Batal</button>
+                    <button type="button" id="inkindo-already-login-logout" class="inkindo-warn-btn inkindo-warn-btn--logout">Log out</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        const closeModal = () => {
+            overlay.remove();
+            document.removeEventListener('keydown', onKeyDown);
+        };
+        const onKeyDown = (ev) => {
+            if (ev.key === 'Escape') closeModal();
+        };
+
+        document.addEventListener('keydown', onKeyDown);
+        overlay.addEventListener('click', (ev) => {
+            if (ev.target === overlay) closeModal();
+        });
+        const cancelBtn = document.getElementById('inkindo-already-login-cancel');
+        const logoutBtn = document.getElementById('inkindo-already-login-logout');
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => {
+                logoutBtn.disabled = true;
+                window.location.href = '/sso/logout';
+            });
+        }
+    }
+
+    // Pastikan semua link Login/Register SIM-INKINDO selalu terbuka di tab yang sama,
+    // dan jika user sudah login, tampilkan peringatan untuk logout terlebih dahulu.
     // Link eksternal (seperti Login KTA Online ke https://kta.inkindo.org/) tidak diintervensi.
-    $$('.side-panel__content a[href*="/auth/"], .side-panel__content a[href*="/mitra/register"], .side-panel__content a[href*="/mitra/login"]').forEach((link) => {
+    $$('a[href*="/auth/login"], a[href*="/auth/register"], a[href*="/mitra/register"], a[href*="/mitra/login"]').forEach((link) => {
         if (link.dataset.external === '1') return;
         link.removeAttribute('target');
         link.removeAttribute('rel');
@@ -1458,7 +1566,7 @@
             e.preventDefault();
             const auth = await window.__ensureInkindoAuth();
             if (auth.authenticated) {
-                window.location.href = '/sso/switch-to-sim';
+                showAlreadyLoggedInModal();
                 return;
             }
             const rawHref = link.getAttribute('href') || '';
@@ -1503,9 +1611,16 @@
                     </div>
                     <ul class="panel-links">
                         <li>
+                            <a href="https://kta.inkindo.org/" target="_blank" rel="noopener noreferrer" data-external="1" class="panel-link">
+                                <span class="material-symbols-outlined panel-link__icon">badge</span>
+                                <span><strong>Login KTA Online</strong><small>Akses portal resmi KTA Online INKINDO</small></span>
+                                <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
+                            </a>
+                        </li>
+                        <li>
                             <a href="/sso/switch-to-sim" class="panel-link">
                                 <span class="material-symbols-outlined panel-link__icon">swap_horiz</span>
-                                <span><strong>Buka SIM-INKINDO</strong><small>Pindah ke dashboard portal manajemen</small></span>
+                                <span><strong>Buka SIM-INKINDO-DKI</strong><small>Pindah ke dashboard portal manajemen</small></span>
                                 <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                             </a>
                         </li>
@@ -1545,9 +1660,9 @@
                 <span id="inkindo-auth-float-chevron" class="material-symbols-outlined" style="font-size:19px;color:#64748b;transition:transform 0.2s ease;">chevron_right</span>
             </button>
             <div id="inkindo-auth-float-body" style="display:none;align-items:center;gap:8px;padding-left:10px;border-left:1px solid rgba(15,23,42,0.1);flex-shrink:0;">
-                <a href="/sso/switch-to-sim" title="Pindah ke SIM-INKINDO" style="display:inline-flex;align-items:center;gap:6px;background:rgba(11,98,162,0.94);color:#ffffff;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:12.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(11,98,162,0.24);">
+                <a href="/sso/switch-to-sim" title="Pindah ke SIM-INKINDO-DKI" style="display:inline-flex;align-items:center;gap:6px;background:rgba(11,98,162,0.94);color:#ffffff;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:12.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(11,98,162,0.24);">
                     <span class="material-symbols-outlined" style="font-size:16px;">swap_horiz</span>
-                    SIM-INKINDO
+                    SIM-INKINDO-DKI
                 </a>
                 <button type="button" id="inkindo-auth-float-logout" title="Logout" aria-label="Logout" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;background:rgba(254,226,226,0.88);color:#dc2626;border:1px solid rgba(239,68,68,0.24);border-radius:50%;cursor:pointer;flex-shrink:0;">
                     <span class="material-symbols-outlined" style="font-size:18px;">logout</span>

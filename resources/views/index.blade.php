@@ -118,7 +118,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     </noscript>
-    <link rel="stylesheet" href="css/style.css?v=cerah16">
+    <link rel="stylesheet" href="css/style.css?v=cerah19">
     <link rel="preload" as="image" href="{{ $preloadHeroBg }}" fetchpriority="high">
     <link rel="preload" as="image" href="{{ $preloadHeroBanner }}" fetchpriority="high">
 </head>
@@ -385,32 +385,38 @@
                         </div>
                     </div>
 
-                    <!-- Carousel banner (Server-Side Rendered langsung dari Admin CMS agar tidak glitch gambar lama) -->
-                    <div class="carousel" id="hero-carousel">
-                        <div class="carousel__track">
-                            @foreach ($ssrHeroBanners as $bIdx => $banner)
-                                <div class="carousel__slide {{ $bIdx === 0 ? 'is-active' : '' }}">
-                                    <img src="{{ $banner['gambar'] }}"
-                                        alt="{{ $banner['judul'] }}"
-                                        @if ($bIdx === 0) fetchpriority="high" decoding="sync" @else loading="lazy" decoding="async" @endif>
-                                    <div class="carousel__caption">
-                                        @if (!empty($banner['subjudul']))
-                                            <span class="carousel__intro">{{ $banner['subjudul'] }}</span>
-                                        @endif
-                                        <a href="{{ $banner['target_url'] }}" class="carousel__title">{{ $banner['judul'] }}</a>
-                                    </div>
-                                </div>
-                            @endforeach
+                    <!-- Carousel banner + #GERCEP -->
+                    <div class="hero-banner-row">
+                        <div class="carousel" id="hero-carousel">
+                            <div class="carousel__track">
+                                @foreach ($ssrHeroBanners as $bIdx => $banner)
+                                    <a href="{{ $banner['target_url'] }}" class="carousel__slide {{ $bIdx === 0 ? 'is-active' : '' }}">
+                                        <img src="{{ $banner['gambar'] }}"
+                                            alt="{{ $banner['judul'] }}"
+                                            @if ($bIdx === 0) fetchpriority="high" decoding="sync" @else loading="lazy" decoding="async" @endif>
+                                        <div class="carousel__caption">
+                                            @if (!empty($banner['subjudul']))
+                                                <span class="carousel__intro">{{ $banner['subjudul'] }}</span>
+                                            @endif
+                                            <span class="carousel__title">{{ $banner['judul'] }}</span>
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                            <button type="button" class="carousel__nav carousel__nav--prev" id="carousel-prev"
+                                aria-label="Sebelumnya">
+                                <span class="material-symbols-outlined">chevron_left</span>
+                            </button>
+                            <button type="button" class="carousel__nav carousel__nav--next" id="carousel-next"
+                                aria-label="Berikutnya">
+                                <span class="material-symbols-outlined">chevron_right</span>
+                            </button>
+                            <div class="carousel__dots" id="carousel-dots"></div>
                         </div>
-                        <button type="button" class="carousel__nav carousel__nav--prev" id="carousel-prev"
-                            aria-label="Sebelumnya">
-                            <span class="material-symbols-outlined">chevron_left</span>
-                        </button>
-                        <button type="button" class="carousel__nav carousel__nav--next" id="carousel-next"
-                            aria-label="Berikutnya">
-                            <span class="material-symbols-outlined">chevron_right</span>
-                        </button>
-                        <div class="carousel__dots" id="carousel-dots"></div>
+
+                        <div class="hero-gercep" aria-label="#GERCEP">
+                            <span class="hero-gercep__text"><span class="hero-gercep__hash">#</span>GERCEP</span>
+                        </div>
                     </div>
                     <script>
                         window.__SSR_HERO_BANNERS_JSON = JSON.stringify(@json($ssrBannerSig));
@@ -603,7 +609,8 @@
                             dotsWrap.innerHTML = '';
 
                             banners.forEach(function (b, idx) {
-                                var slide = document.createElement('div');
+                                var slide = document.createElement('a');
+                                slide.href = b.target_url || '#berita';
                                 slide.className = 'carousel__slide' + (idx === 0 ? ' is-active' : '');
 
                                 var img = document.createElement('img');
@@ -628,11 +635,10 @@
                                     caption.appendChild(intro);
                                 }
 
-                                var titleLink = document.createElement('a');
-                                titleLink.href = b.target_url || '#berita';
-                                titleLink.className = 'carousel__title';
-                                titleLink.textContent = b.judul || '';
-                                caption.appendChild(titleLink);
+                                var titleSpan = document.createElement('span');
+                                titleSpan.className = 'carousel__title';
+                                titleSpan.textContent = b.judul || '';
+                                caption.appendChild(titleSpan);
 
                                 slide.appendChild(caption);
                                 track.appendChild(slide);
@@ -875,7 +881,7 @@
     <!-- ================= FOOTER ================= -->
 @include('partials.footer')
 
-    <script src="js/script.js?v=cerah16" defer></script>
+    <script src="js/script.js?v=cerah18" defer></script>
 </body>
 
 </html>
