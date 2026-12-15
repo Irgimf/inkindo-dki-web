@@ -1448,8 +1448,10 @@
     };
 
     // Pastikan semua link Login/Register SIM-INKINDO di side-panel selalu terbuka di tab yang sama,
-    // dan jika user sudah login, langsung redirect SSO ke dashboard SIM-INKINDO tanpa login ulang
-    $$('.side-panel__content[data-content="login"] a.panel-link, .side-panel__content a[href*="/auth/"], .side-panel__content a[href*="/mitra/register"], .side-panel__content a[href*="/mitra/login"]').forEach((link) => {
+    // dan jika user sudah login, langsung redirect SSO ke dashboard SIM-INKINDO tanpa login ulang.
+    // Link eksternal (seperti Login KTA Online ke https://kta.inkindo.org/) tidak diintervensi.
+    $$('.side-panel__content a[href*="/auth/"], .side-panel__content a[href*="/mitra/register"], .side-panel__content a[href*="/mitra/login"]').forEach((link) => {
+        if (link.dataset.external === '1') return;
         link.removeAttribute('target');
         link.removeAttribute('rel');
         link.addEventListener('click', async (e) => {

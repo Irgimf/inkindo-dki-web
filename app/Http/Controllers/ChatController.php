@@ -502,8 +502,8 @@ class ChatController extends Controller
             'tanggal_hari_ini'      => date('d F Y'),
             'catatan_koreksi_admin' => $adminMemories,
             'panduan_layanan_web'   => [
-                'pendaftaran_anggota' => 'Siapkan akta pendirian, NIB, dan NPWP badan usaha, lalu daftar melalui menu Login > Anggota INKINDO di panel kanan website untuk masuk ke Portal SIM-INKINDO.',
-                'pendaftaran_mitra'   => 'Perusahaan dapat mengajukan kemitraan melalui menu Mitra Kerja > Daftar Mitra, lalu menunggu verifikasi Admin DPP INKINDO DKI Jakarta.',
+                'pendaftaran_anggota' => 'Siapkan akta pendirian, NIB, dan NPWP badan usaha, lalu daftar melalui menu Login > Pendaftaran Anggota INKINDO di panel samping website untuk masuk ke Portal SIM-INKINDO.',
+                'pendaftaran_mitra'   => 'Perusahaan dapat mengajukan kemitraan melalui menu Mitra Kerja > Pendaftaran Mitra Kerja, lalu menunggu verifikasi Admin DPP INKINDO DKI Jakarta.',
                 'klinik_konsultasi'   => 'Layanan konsultasi gratis untuk anggota (Advokasi & Mediasi, Regulasi, Perpajakan, Pelayanan SBU/KTA/OSS). Tersedia di menu Klinik Konsultasi setelah login.',
                 'info_lelang'         => 'Pemantauan paket pengadaan jasa konsultansi pemerintah tersedia melalui menu Info Lelang (LKPP dan portal lelang lainnya).',
             ],
@@ -694,9 +694,9 @@ class ChatController extends Controller
         $isAskingHowToRegister = (bool) preg_match('/\b(cara\s+dafta\w*|cara\s+mendaftar|mendaftar|pendaftaran|registrasi|gabung|bergabung|cara\s+menjadi|cara\s+jadi|menjadi\s+anggota|jadi\s+anggota|menjadi\s+mitra|jadi\s+mitra|syarat\s+menjadi|syarat\s+anggota|syarat\s+mitra|dafta\w*\s+menjadi|dafta\w*\s+anggota|dafta\w*\s+mitra)\b/u', $lower);
         if ($isAskingHowToRegister) {
             if (str_contains($lower, 'mitra')) {
-                return "Untuk menjadi Mitra Kerja DPP INKINDO DKI Jakarta, silakan buka menu Mitra Kerja di panel sebelah kanan lalu klik Daftar Mitra (atau melalui halaman Ketentuan Mitra Kerja).\n\nAnda cukup membuat akun Mitra, melengkapi profil perusahaan, logo, serta katalog produk unggulan di Portal Mitra. Selanjutnya tim Admin DPP INKINDO DKI Jakarta akan memverifikasi dan menyetujui pengajuan kemitraan Anda.";
+                return "Untuk menjadi Mitra Kerja DPP INKINDO DKI Jakarta, silakan buka menu Mitra Kerja di panel sebelah kiri/kanan lalu klik Pendaftaran Mitra Kerja (atau pelajari syaratnya di menu Ketentuan Mitra Kerja).\n\nAnda cukup membuat akun Mitra, melengkapi profil perusahaan, logo, serta katalog produk unggulan di Portal Mitra. Selanjutnya tim Admin DPP INKINDO DKI Jakarta akan memverifikasi dan menyetujui pengajuan kemitraan Anda.";
             }
-            return "Untuk mendaftar menjadi Anggota DPP INKINDO DKI Jakarta, siapkan dokumen badan usaha seperti Akta Pendirian Perusahaan, NIB, dan NPWP.\n\nSelanjutnya klik menu Login > Anggota INKINDO di panel sebelah kanan untuk membuat akun dan melengkapi data perusahaan serta SBU di Portal SIM-INKINDO. Tim sekretariat akan memverifikasi pengajuan keanggotaan Anda.";
+            return "Untuk mendaftar menjadi Anggota DPP INKINDO DKI Jakarta, siapkan dokumen badan usaha seperti Akta Pendirian Perusahaan, NIB, dan NPWP.\n\nSelanjutnya klik menu Login > Pendaftaran Anggota INKINDO di panel sebelah kiri untuk membuat akun dan melengkapi data perusahaan serta SBU di Portal SIM-INKINDO. Tim sekretariat akan memverifikasi pengajuan keanggotaan Anda.";
         }
 
         // 2. Intent: Jumlah / Statistik ("ada berapa", "jumlah", "total")

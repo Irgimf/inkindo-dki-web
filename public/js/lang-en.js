@@ -22,8 +22,13 @@
         'Tutup panel': 'Close panel',
 
         // Side Panel: Login
+        'Login Anggota INKINDO': 'INKINDO Member Login',
         'Anggota INKINDO': 'INKINDO Members',
         'Akses portal untuk anggota terdaftar': 'Portal access for registered members',
+        'Login KTA Online': 'KTA Online Login',
+        'Akses portal resmi KTA Online INKINDO': 'Access the official INKINDO KTA Online portal',
+        'Pendaftaran Anggota INKINDO': 'INKINDO Member Registration',
+        'Registrasi baru keanggotaan INKINDO': 'New INKINDO membership registration',
         'Portal kolaborasi dan kemitraan': 'Collaboration and partnership portal',
 
         // Side Panel: Info Lelang
@@ -35,7 +40,6 @@
 
         // Side Panel: Anggota
         'Pendaftaran Anggota': 'Member Registration',
-        'Registrasi baru keanggotaan INKINDO': 'New INKINDO membership registration',
         'Perpanjangan Anggota': 'Member Renewal',
         'Herregistrasi keanggotaan tahunan': 'Annual membership re-registration',
         'Anggota Terdaftar': 'Registered Members',
@@ -44,8 +48,11 @@
         // Side Panel: Mitra Kerja
         'Ketentuan Mitra Kerja': 'Partner Terms & Conditions',
         'Syarat dan panduan kemitraan': 'Partnership requirements and guidelines',
+        'Login Mitra Kerja': 'Partner Login',
+        'Pendaftaran Mitra Kerja': 'Partner Registration',
         'Daftar Mitra Kerja': 'Register as Partner',
         'Formulir registrasi kemitraan baru': 'New partnership registration form',
+        'Database Mitra Kerja': 'Partner Database',
         'Mitra Kerja Terdaftar': 'Registered Partners',
 
         // Side Panel: Klinik Konsultasi

@@ -503,14 +503,22 @@
         <div class="side-panel__content" data-content="login">
             <h3 class="side-panel__title">Login</h3>
             <ul class="panel-links">
-                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login" target="_blank" rel="noopener noreferrer" class="panel-link">
-                        <span class="material-symbols-outlined panel-link__icon">groups</span>
-                        <span><strong>Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
+                <li><a href="https://kta.inkindo.org/" target="_blank" rel="noopener noreferrer" data-external="1"
+                        class="panel-link">
+                        <span class="material-symbols-outlined panel-link__icon">badge</span>
+                        <span><strong>Login KTA Online</strong><small>Akses portal resmi KTA Online INKINDO</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
-                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/login" target="_blank" rel="noopener noreferrer" class="panel-link">
-                        <span class="material-symbols-outlined panel-link__icon">handshake</span>
-                        <span><strong>Mitra Kerja</strong><small>Portal kolaborasi dan kemitraan</small></span>
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login"
+                        class="panel-link">
+                        <span class="material-symbols-outlined panel-link__icon">groups</span>
+                        <span><strong>Login Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
+                        <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
+                    </a></li>
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register"
+                        class="panel-link">
+                        <span class="material-symbols-outlined panel-link__icon">person_add</span>
+                        <span><strong>Pendaftaran Anggota INKINDO</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
@@ -538,16 +546,6 @@
         <div class="side-panel__content" data-content="anggota">
             <h3 class="side-panel__title">Anggota</h3>
             <ul class="panel-links">
-                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register" target="_blank" rel="noopener noreferrer" class="panel-link">
-                        <span class="material-symbols-outlined panel-link__icon">person_add</span>
-                        <span><strong>Pendaftaran Anggota</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
-                        <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
-                    </a></li>
-                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login" target="_blank" rel="noopener noreferrer" class="panel-link">
-                        <span class="material-symbols-outlined panel-link__icon">autorenew</span>
-                        <span><strong>Perpanjangan Anggota</strong><small>Herregistrasi keanggotaan tahunan</small></span>
-                        <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
-                    </a></li>
                 <li><a href="anggota-terdaftar.html" class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">fact_check</span>
                         <span><strong>Anggota Terdaftar</strong><small>Direktori badan usaha terverifikasi</small></span>
@@ -565,15 +563,23 @@
                         <span><strong>Ketentuan Mitra Kerja</strong><small>Syarat dan panduan kemitraan</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
-                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/register" target="_blank" rel="noopener noreferrer" class="panel-link">
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/login"
+                        class="panel-link">
+                        <span class="material-symbols-outlined panel-link__icon">handshake</span>
+                        <span><strong>Login Mitra Kerja</strong><small>Portal kolaborasi dan kemitraan</small></span>
+                        <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
+                    </a></li>
+                <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/mitra/register"
+                        class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">how_to_reg</span>
-                        <span><strong>Daftar Mitra Kerja</strong><small>Formulir registrasi kemitraan baru</small></span>
+                        <span><strong>Pendaftaran Mitra Kerja</strong><small>Formulir registrasi kemitraan baru</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
-            <h4 style="margin-top: 24px; font-size: 14px; font-weight: 700; color: var(--slate-900); display: flex; align-items: center; gap: 8px;">
+            <h4
+                style="margin-top: 24px; font-size: 14px; font-weight: 700; color: var(--slate-900); display: flex; align-items: center; gap: 8px;">
                 <span class="material-symbols-outlined" style="color: var(--royal); font-size: 20px;">verified</span>
-                Mitra Kerja Terdaftar
+                Database Mitra Kerja
             </h4>
             <div class="partner-grid" style="margin-top: 12px; grid-template-columns: repeat(3, 1fr);"></div>
         </div>
@@ -640,7 +646,7 @@
                     <div>
                         <div class="mitra-verified-pill">
                             <span class="material-symbols-outlined" style="font-size: 16px;">verified</span>
-                            Mitra Kerja Resmi DPP INKINDO DKI Jakarta
+                            Mitra Kerja DPP INKINDO DKI Jakarta
                         </div>
                         <h1 class="mitra-company-title" id="mitra-company-name">Memuat Data Mitra Kerja...</h1>
                         <p class="mitra-category-subtitle" id="mitra-category-name">-</p>
