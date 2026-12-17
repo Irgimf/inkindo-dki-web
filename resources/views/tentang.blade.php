@@ -934,13 +934,13 @@
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">groups</span>
-                        <span><strong>Login Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
+                        <span><strong>Login Anggota INKINDO DKI</strong><small>Akses portal untuk anggota terdaftar</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">person_add</span>
-                        <span><strong>Pendaftaran Anggota INKINDO</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
+                        <span><strong>Pendaftaran Anggota INKINDO DKI</strong><small>Registrasi baru keanggotaan INKINDO DKI</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
@@ -978,6 +978,16 @@
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
+            <div class="side-anggota-search" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+                <label style="display: block; font-size: 13px; font-weight: 700; color: var(--slate-900); margin-bottom: 8px;">Cari Perusahaan Anggota</label>
+                <form class="side-anggota-search-form" style="display: flex; gap: 6px;">
+                    <input type="text" class="side-anggota-search-input" placeholder="Ketik nama PT..." autocomplete="off" style="flex: 1; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-family: inherit;">
+                    <button type="submit" style="background: #0B62A2; color: #fff; border: none; border-radius: 10px; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">search</span>
+                    </button>
+                </form>
+                <div class="side-anggota-search-results" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto;"></div>
+            </div>
         </div>
 
         <!-- Mitra Kerja -->
@@ -1402,7 +1412,7 @@
         });
     </script>
 
-    <script src="js/script.js?v=cerah18"></script>
+    <script src="js/script.js?v=cerah19"></script>
 </body>
 
 </html>

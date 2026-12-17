@@ -279,8 +279,142 @@
 
         .products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            grid-template-columns: repeat(2, 1fr);
             gap: 28px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 768px) {
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .products-carousel-outer {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .products-carousel-outer .products-grid {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .products-grid.is-carousel {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 28px;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding: 6px 2px 12px;
+            align-items: stretch;
+        }
+
+        .products-grid.is-carousel::-webkit-scrollbar {
+            display: none;
+        }
+
+        .products-grid.is-carousel .product-card {
+            flex: 0 0 calc((100% - 28px) / 2);
+            scroll-snap-align: start;
+        }
+
+        @media (max-width: 768px) {
+            .products-grid.is-carousel .product-card {
+                flex: 0 0 100%;
+            }
+        }
+
+        .products-carousel-btn {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0B62A2;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+            transition: all 0.18s ease;
+        }
+
+        @media (max-width: 768px) {
+            .products-carousel-outer {
+                display: block;
+            }
+            .products-carousel-outer > .products-carousel-btn {
+                display: none !important;
+            }
+            .products-grid.is-carousel {
+                gap: 16px;
+                padding: 4px 0 10px;
+            }
+            .products-grid.is-carousel .product-card {
+                flex: 0 0 100%;
+                width: 100%;
+            }
+        }
+
+        .products-carousel-bottom {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .products-carousel-btn--mobile {
+            display: none;
+            width: 34px;
+            height: 34px;
+        }
+
+        @media (max-width: 768px) {
+            .products-carousel-btn--mobile {
+                display: inline-flex;
+            }
+        }
+
+        .products-carousel-btn:hover:not(:disabled) {
+            background: #0B62A2;
+            border-color: #0B62A2;
+            color: #ffffff;
+        }
+
+        .products-carousel-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .products-carousel-dots {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .products-carousel-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 99px;
+            border: none;
+            padding: 0;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .products-carousel-dot.is-active {
+            width: 22px;
+            background: #0B62A2;
         }
 
         .product-card {
@@ -512,13 +646,13 @@
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">groups</span>
-                        <span><strong>Login Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
+                        <span><strong>Login Anggota INKINDO DKI</strong><small>Akses portal untuk anggota terdaftar</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">person_add</span>
-                        <span><strong>Pendaftaran Anggota INKINDO</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
+                        <span><strong>Pendaftaran Anggota INKINDO DKI</strong><small>Registrasi baru keanggotaan INKINDO DKI</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
@@ -552,6 +686,16 @@
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
+            <div class="side-anggota-search" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+                <label style="display: block; font-size: 13px; font-weight: 700; color: var(--slate-900); margin-bottom: 8px;">Cari Perusahaan Anggota</label>
+                <form class="side-anggota-search-form" style="display: flex; gap: 6px;">
+                    <input type="text" class="side-anggota-search-input" placeholder="Ketik nama PT..." autocomplete="off" style="flex: 1; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-family: inherit;">
+                    <button type="submit" style="background: #0B62A2; color: #fff; border: none; border-radius: 10px; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">search</span>
+                    </button>
+                </form>
+                <div class="side-anggota-search-results" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto;"></div>
+            </div>
         </div>
 
         <!-- Mitra Kerja -->
@@ -736,8 +880,25 @@
                         </span>
                     </div>
 
-                    <div class="products-grid" id="mitra-products-grid">
-                        <!-- Diisi otomatis via JS -->
+                    <div class="products-carousel-outer">
+                        <button type="button" class="products-carousel-btn products-carousel-btn--prev" id="products-prev-btn" onclick="scrollProductsCarousel(-1)" aria-label="Produk sebelumnya" title="Sebelumnya">
+                            <span class="material-symbols-outlined">chevron_left</span>
+                        </button>
+                        <div class="products-grid" id="mitra-products-grid">
+                            <!-- Diisi otomatis via JS -->
+                        </div>
+                        <button type="button" class="products-carousel-btn products-carousel-btn--next" id="products-next-btn" onclick="scrollProductsCarousel(1)" aria-label="Produk berikutnya" title="Berikutnya">
+                            <span class="material-symbols-outlined">chevron_right</span>
+                        </button>
+                    </div>
+                    <div class="products-carousel-bottom" id="products-carousel-bottom">
+                        <button type="button" class="products-carousel-btn products-carousel-btn--mobile" id="products-prev-btn-mob" onclick="scrollProductsCarousel(-1)" aria-label="Produk sebelumnya">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">chevron_left</span>
+                        </button>
+                        <div class="products-carousel-dots" id="products-carousel-dots"></div>
+                        <button type="button" class="products-carousel-btn products-carousel-btn--mobile" id="products-next-btn-mob" onclick="scrollProductsCarousel(1)" aria-label="Produk berikutnya">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">chevron_right</span>
+                        </button>
                     </div>
                 </div>
 
@@ -854,7 +1015,7 @@
 
     @include('partials.footer')
 
-    <script src="js/script.js?v=cerah18"></script>
+    <script src="js/script.js?v=cerah19"></script>
     <script>
         (function () {
             let currentSlug = '';
@@ -1039,6 +1200,17 @@
                     document.getElementById('products-count-badge').textContent = products.length + ' Produk Unggulan';
 
                     const productsGrid = document.getElementById('mitra-products-grid');
+                    const prodPrevBtn = document.getElementById('products-prev-btn');
+                    const prodNextBtn = document.getElementById('products-next-btn');
+                    const prodPrevMob = document.getElementById('products-prev-btn-mob');
+                    const prodNextMob = document.getElementById('products-next-btn-mob');
+                    const prodBottom = document.getElementById('products-carousel-bottom');
+                    const prodDots = document.getElementById('products-carousel-dots');
+                    const isProdCarousel = products.length > 2;
+                    productsGrid.classList.toggle('is-carousel', isProdCarousel);
+                    if (prodPrevBtn) prodPrevBtn.style.display = isProdCarousel ? 'inline-flex' : 'none';
+                    if (prodNextBtn) prodNextBtn.style.display = isProdCarousel ? 'inline-flex' : 'none';
+
                     if (products.length > 0) {
                         productsGrid.innerHTML = products.map(p => `
                             <article class="product-card">
@@ -1058,7 +1230,14 @@
                                 </div>
                             </article>
                         `).join('');
+
+                        if (isProdCarousel) {
+                            initProductsCarousel(products.length);
+                        } else if (prodBottom) {
+                            prodBottom.style.display = 'none';
+                        }
                     } else {
+                        if (prodBottom) prodBottom.style.display = 'none';
                         productsGrid.innerHTML = `
                             <div style="grid-column: 1 / -1; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 40px; text-align: center; color: #64748b;">
                                 <span class="material-symbols-outlined" style="font-size: 40px; color: #94a3b8; margin-bottom: 8px;">inventory_2</span>
@@ -1079,6 +1258,69 @@
                     console.error('Gagal memuat detail mitra:', err);
                 }
             }
+
+            function initProductsCarousel(totalItems) {
+                const track = document.getElementById('mitra-products-grid');
+                const prevBtn = document.getElementById('products-prev-btn');
+                const nextBtn = document.getElementById('products-next-btn');
+                const prevMob = document.getElementById('products-prev-btn-mob');
+                const nextMob = document.getElementById('products-next-btn-mob');
+                const bottomWrap = document.getElementById('products-carousel-bottom');
+                const dotsWrap = document.getElementById('products-carousel-dots');
+                if (!track) return;
+
+                if (bottomWrap) {
+                    bottomWrap.style.display = 'flex';
+                }
+
+                if (dotsWrap) {
+                    dotsWrap.innerHTML = Array.from({ length: totalItems }, (_, i) =>
+                        `<button type="button" class="products-carousel-dot ${i === 0 ? 'is-active' : ''}" data-idx="${i}" aria-label="Geser ke produk ${i + 1}"></button>`
+                    ).join('');
+                    dotsWrap.querySelectorAll('.products-carousel-dot').forEach(dot => {
+                        dot.addEventListener('click', () => {
+                            const idx = Number(dot.getAttribute('data-idx') || 0);
+                            const cards = track.querySelectorAll('.product-card');
+                            if (cards[idx]) {
+                                track.scrollTo({ left: cards[idx].offsetLeft - track.offsetLeft, behavior: 'smooth' });
+                            }
+                        });
+                    });
+                }
+
+                const syncCarouselState = () => {
+                    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+                    const atStart = track.scrollLeft <= 4;
+                    const atEnd = track.scrollLeft >= maxScroll - 4;
+                    if (prevBtn) prevBtn.disabled = atStart;
+                    if (nextBtn) nextBtn.disabled = atEnd;
+                    if (prevMob) prevMob.disabled = atStart;
+                    if (nextMob) nextMob.disabled = atEnd;
+
+                    if (dotsWrap) {
+                        const firstCard = track.querySelector('.product-card');
+                        const gapPx = window.innerWidth <= 768 ? 16 : 28;
+                        const step = firstCard ? (firstCard.offsetWidth + gapPx) : 360;
+                        const activeIdx = Math.min(totalItems - 1, Math.max(0, Math.round(track.scrollLeft / step)));
+                        dotsWrap.querySelectorAll('.products-carousel-dot').forEach((d, i) => {
+                            d.classList.toggle('is-active', i === activeIdx);
+                        });
+                    }
+                };
+
+                track.addEventListener('scroll', syncCarouselState, { passive: true });
+                window.addEventListener('resize', syncCarouselState);
+                syncCarouselState();
+            }
+
+            window.scrollProductsCarousel = function (dir) {
+                const track = document.getElementById('mitra-products-grid');
+                if (!track) return;
+                const firstCard = track.querySelector('.product-card');
+                const gapPx = window.innerWidth <= 768 ? 16 : 28;
+                const step = firstCard ? (firstCard.offsetWidth + gapPx) : 360;
+                track.scrollBy({ left: dir * step, behavior: 'smooth' });
+            };
 
             loadMitraDetail();
 

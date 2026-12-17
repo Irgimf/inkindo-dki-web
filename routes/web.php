@@ -21,8 +21,10 @@ Route::get('/sso/callback', [AuthController::class, 'ssoCallback']);
 Route::get('/sso/switch-to-sim', [AuthController::class, 'switchToSim']);
 Route::get('/sso/logout', [AuthController::class, 'ssoLogout']);
 
-// Member CRUD API endpoints
+// Member CRUD & Company Profile API endpoints
 Route::get('/api/members', [MemberController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/api/perusahaan/{slug}', [MemberController::class, 'showCompany'])->middleware('throttle:60,1');
+Route::post('/api/perusahaan/{slug}/messages', [MemberController::class, 'storeCompanyMessage'])->middleware('throttle:10,1');
 Route::post('/api/members', [MemberController::class, 'store'])->middleware('throttle:30,1');
 Route::put('/api/members/{id}', [MemberController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1');
 Route::delete('/api/members/{id}', [MemberController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
@@ -109,6 +111,10 @@ Route::get('/index.html', fn () => view('index'));
 // Anggota Terdaftar page
 Route::get('/anggota-terdaftar', fn () => view('anggota-terdaftar'));
 Route::get('/anggota-terdaftar.html', fn () => view('anggota-terdaftar'));
+
+// Halaman Detail Profil Masing-Masing Perusahaan Anggota (contoh: /perusahaan/pt-mega-trustlink)
+Route::get('/perusahaan/{slug}', fn () => view('perusahaan-detail'));
+Route::get('/perusahaan-detail.html', fn () => view('perusahaan-detail'));
 
 // Halaman Detail Profil Masing-Masing Mitra Kerja (contoh: /mitra-kerja/pt-granitoguna-building-ceramics)
 Route::get('/mitra-kerja/{slug}', fn () => view('mitra-detail'));

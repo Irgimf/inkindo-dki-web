@@ -665,21 +665,28 @@
         const defaultPhrases = [
             'Selamat Datang',
             'DPP INKINDO DKI Jakarta',
-            'Ekosistem Konsultansi Digital',
-            'Solusi Jasa Konsultansi Terpercaya',
-            'Integritas, Inovasi & Profesionalisme'
+            '#GERCEP'
         ];
 
-        window.__INKINDO_HERO_PHRASES_ID = defaultPhrases.slice();
+        const initialPhrases = Array.isArray(window.__PENDING_HERO_PHRASES)
+            ? window.__PENDING_HERO_PHRASES.slice()
+            : (Array.isArray(window.__SSR_HERO_PHRASES) ? window.__SSR_HERO_PHRASES.slice() : defaultPhrases.slice());
+
+        window.__INKINDO_HERO_PHRASES_ID = initialPhrases;
         window.__INKINDO_HERO_TYPE_TIMER = window.__INKINDO_HERO_TYPE_TIMER || null;
 
         window.__startHeroTypewriter = function (phrases) {
             const heroTextEl = document.getElementById('hero-type-text');
-            if (!heroTextEl || !Array.isArray(phrases) || phrases.length === 0) return;
+            if (!heroTextEl || !Array.isArray(phrases)) return;
 
             if (window.__INKINDO_HERO_TYPE_TIMER) {
                 clearTimeout(window.__INKINDO_HERO_TYPE_TIMER);
                 window.__INKINDO_HERO_TYPE_TIMER = null;
+            }
+
+            if (phrases.length === 0) {
+                heroTextEl.textContent = '';
+                return;
             }
 
             const list = phrases.slice();
@@ -719,7 +726,7 @@
         };
 
         window.__setHeroPhrases = function (phrases) {
-            if (!Array.isArray(phrases) || phrases.length === 0) return;
+            if (!Array.isArray(phrases)) return;
             window.__INKINDO_HERO_PHRASES_ID = phrases.slice();
             if (window.InkindoI18n && typeof window.InkindoI18n.refreshHeroPhrases === 'function') {
                 window.InkindoI18n.refreshHeroPhrases();
@@ -1908,4 +1915,85 @@
     }
 
     syncMitraLogosFromDatabase();
+
+    /* ---------- Pencarian Nama Perusahaan Anggota di Side Panel Kanan ---------- */
+    (function setupSideAnggotaSearch() {
+        const containers = document.querySelectorAll('.side-anggota-search');
+        if (!containers.length) return;
+
+        let cachedMembers = null;
+        let loadingPromise = null;
+
+        const escHtml = (s) => String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        function loadMembers() {
+            if (Array.isArray(cachedMembers)) return Promise.resolve(cachedMembers);
+            if (!loadingPromise) {
+                loadingPromise = fetch('/api/members', { headers: { 'Accept': 'application/json' } })
+                    .then((r) => (r.ok ? r.json() : { members: [] }))
+                    .then((data) => {
+                        cachedMembers = Array.isArray(data.members) ? data.members : [];
+                        return cachedMembers;
+                    })
+                    .catch(() => {
+                        cachedMembers = [];
+                        return cachedMembers;
+                    });
+            }
+            return loadingPromise;
+        }
+
+        containers.forEach((box) => {
+            const form = box.querySelector('.side-anggota-search-form');
+            const input = box.querySelector('.side-anggota-search-input');
+            const resultsEl = box.querySelector('.side-anggota-search-results');
+            if (!form || !input || !resultsEl) return;
+
+            const renderMatches = async () => {
+                const q = input.value.trim().toLowerCase();
+                if (!q) {
+                    resultsEl.innerHTML = '';
+                    return;
+                }
+                const list = await loadMembers();
+                const matches = list
+                    .filter((m) => m.name && String(m.name).toLowerCase().includes(q))
+                    .slice(0, 8);
+
+                if (matches.length === 0) {
+                    resultsEl.innerHTML = '<div style="font-size:12.5px;color:#64748b;padding:8px 10px;background:#f8fafc;border-radius:8px;">Perusahaan tidak ditemukan.</div>';
+                    return;
+                }
+
+                resultsEl.innerHTML = matches.map((m) => {
+                    const url = m.target_url || ('/perusahaan/' + encodeURIComponent(m.slug || m.id));
+                    return `
+                        <a href="${escHtml(url)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;text-decoration:none;color:#0f172a;font-size:12.5px;font-weight:600;transition:background .15s,border-color .15s;"
+                           onmouseover="this.style.background='#eff6ff';this.style.borderColor='#bfdbfe';"
+                           onmouseout="this.style.background='#f8fafc';this.style.borderColor='#e2e8f0';">
+                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(m.name)}</span>
+                            <span class="material-symbols-outlined" style="font-size:16px;color:#0B62A2;flex-shrink:0;">chevron_right</span>
+                        </a>
+                    `;
+                }).join('');
+            };
+
+            input.addEventListener('focus', () => { loadMembers(); });
+            input.addEventListener('input', renderMatches);
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const q = input.value.trim();
+                if (!q) {
+                    window.location.href = '/anggota-terdaftar.html';
+                    return;
+                }
+                window.location.href = '/anggota-terdaftar.html?q=' + encodeURIComponent(q);
+            });
+        });
+    })();
 })();

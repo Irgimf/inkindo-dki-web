@@ -122,6 +122,9 @@
 
         /* Filter & Search Box */
         .directory-filter-box {
+            position: relative;
+            z-index: 30;
+            overflow: visible;
             background: var(--white);
             border-radius: 16px;
             padding: 28px;
@@ -132,9 +135,153 @@
 
         .filter-row {
             display: grid;
-            grid-template-columns: 1.7fr 1fr 1fr 1fr;
+            grid-template-columns: 1.8fr 1fr 1fr;
             gap: 16px;
             align-items: flex-end;
+        }
+
+        .sector-combo-bar {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 280px;
+            flex-wrap: wrap;
+        }
+
+        .sector-combo-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--slate-700);
+            white-space: nowrap;
+        }
+
+        .sector-combo-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 260px;
+            max-width: 520px;
+        }
+
+        .sector-combo-input {
+            width: 100%;
+            padding: 10px 36px 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13.5px;
+            color: var(--slate-800);
+            font-family: inherit;
+            background: #f8fafc;
+            transition: all 0.2s ease;
+        }
+
+        .sector-combo-input:focus {
+            outline: none;
+            border-color: #0B62A2;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(11, 98, 162, 0.14);
+        }
+
+        .sector-combo-clear {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 2px;
+            border-radius: 50%;
+        }
+
+        .sector-combo-clear:hover {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+
+        .sector-combo-list {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 6px);
+            z-index: 120;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+            max-height: 280px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .sector-combo-list.is-open {
+            display: block;
+        }
+
+        .sector-combo-group-opt {
+            padding: 8px 14px;
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+            color: #475569;
+            background: #f8fafc;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .sector-combo-group-opt:hover,
+        .sector-combo-group-opt.is-selected {
+            background: #eff6ff;
+            color: #0B62A2;
+        }
+
+        .sector-combo-group-hint {
+            font-size: 10.5px;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: 0;
+            color: #64748b;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 1px 8px;
+            border-radius: 99px;
+            flex-shrink: 0;
+        }
+
+        .sector-combo-opt {
+            padding: 9px 14px 9px 22px;
+            font-size: 13.5px;
+            color: #0f172a;
+            cursor: pointer;
+            border-bottom: 1px solid #f8fafc;
+            transition: background 0.12s ease;
+        }
+
+        .sector-combo-opt:hover,
+        .sector-combo-opt.is-selected {
+            background: #eff6ff;
+            color: #0B62A2;
+            font-weight: 600;
+        }
+
+        .sector-combo-empty {
+            padding: 12px;
+            font-size: 13px;
+            color: #64748b;
+            text-align: center;
         }
 
         @media (max-width: 991px) {
@@ -362,6 +509,8 @@
 
         /* Directory Table Card */
         .directory-table-card {
+            position: relative;
+            z-index: 1;
             background: var(--white);
             border-radius: 16px;
             border: 1px solid #e2e8f0;
@@ -1042,13 +1191,13 @@
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">groups</span>
-                        <span><strong>Login Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
+                        <span><strong>Login Anggota INKINDO DKI</strong><small>Akses portal untuk anggota terdaftar</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">person_add</span>
-                        <span><strong>Pendaftaran Anggota INKINDO</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
+                        <span><strong>Pendaftaran Anggota INKINDO DKI</strong><small>Registrasi baru keanggotaan INKINDO DKI</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
@@ -1085,6 +1234,16 @@
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
+            <div class="side-anggota-search" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+                <label style="display: block; font-size: 13px; font-weight: 700; color: var(--slate-900); margin-bottom: 8px;">Cari Perusahaan Anggota</label>
+                <form class="side-anggota-search-form" style="display: flex; gap: 6px;">
+                    <input type="text" class="side-anggota-search-input" placeholder="Ketik nama PT..." autocomplete="off" style="flex: 1; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-family: inherit;">
+                    <button type="submit" style="background: #0B62A2; color: #fff; border: none; border-radius: 10px; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">search</span>
+                    </button>
+                </form>
+                <div class="side-anggota-search-results" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto;"></div>
+            </div>
         </div>
 
         <!-- Mitra Kerja -->
@@ -1183,10 +1342,8 @@
                 </div>
                 <p class="hero-anim-desc"
                     style="font-size: clamp(16px, 1.8vw, 20px); max-width: 740px; line-height: 1.7; color: rgba(255, 255, 255, 0.92); font-weight: 400; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);">
-                    Direktori resmi badan usaha jasa konsultansi yang terverifikasi dan berstatus aktif di lingkungan
-                    <strong style="color: #ffffff;">DPP INKINDO DKI Jakarta</strong>. Menghubungkan pengguna jasa
-                    konstruksi dan non-konstruksi
-                    dengan konsultan berintegritas.
+                    Direktori resmi badan usaha jasa konsultansi yang terverifikasi dan berstatus aktif di
+                    <strong style="color: #ffffff;">DPP INKINDO DKI Jakarta</strong>.
                 </p>
             </div>
         </section>
@@ -1238,21 +1395,21 @@
                 <!-- Filter & Pencarian Box -->
                 <div class="directory-filter-box">
                     <div class="filter-row">
-                        <!-- Search input -->
+                        <!-- Search input (khusus Nama Perusahaan) -->
                         <div class="filter-group">
                             <label for="search-input">
                                 <span class="material-symbols-outlined"
                                     style="font-size: 18px; color: var(--royal);">search</span>
-                                Cari Perusahaan / Subklasifikasi / No. Anggota
+                                Cari Nama Perusahaan
                             </label>
                             <div class="filter-input-wrap">
                                 <span class="material-symbols-outlined">search</span>
                                 <input type="text" id="search-input" class="filter-input"
-                                    placeholder="Contoh: Mega Trustlink, PR101, 14642...">
+                                    placeholder="Ketik nama perusahaan (contoh: PT. Mega Trustlink)...">
                             </div>
                         </div>
 
-                        <!-- SBU Dropdown -->
+                        <!-- SBU Dropdown (hanya Jasa Konstruksi & Jasa Non Konstruksi) -->
                         <div class="filter-group">
                             <label for="sbu-select">
                                 <span class="material-symbols-outlined"
@@ -1262,30 +1419,11 @@
                             <select id="sbu-select" class="filter-select">
                                 <option value="">Semua SBU</option>
                                 <option value="Jasa Konstruksi">Jasa Konstruksi</option>
-                                <option value="Non Jasa Konstruksi">Non Jasa Konstruksi</option>
-                                <option value="Jasa Konstruksi dan Non Jasa Konstruksi">Jasa Konstruksi dan Non Jasa Konstruksi</option>
-                                <option value="Tidak Punya Keduanya">Tidak Punya Keduanya</option>
+                                <option value="Jasa Non Konstruksi">Jasa Non Konstruksi</option>
                             </select>
                         </div>
 
-                        <!-- Wilayah Dropdown -->
-                        <div class="filter-group">
-                            <label for="wilayah-select">
-                                <span class="material-symbols-outlined"
-                                    style="font-size: 18px; color: var(--royal);">location_on</span>
-                                Wilayah DKI Jakarta
-                            </label>
-                            <select id="wilayah-select" class="filter-select">
-                                <option value="">Semua Wilayah</option>
-                                <option value="Jakarta Selatan">Jakarta Selatan</option>
-                                <option value="Jakarta Pusat">Jakarta Pusat</option>
-                                <option value="Jakarta Barat">Jakarta Barat</option>
-                                <option value="Jakarta Timur">Jakarta Timur</option>
-                                <option value="Jakarta Utara">Jakarta Utara</option>
-                            </select>
-                        </div>
-
-                        <!-- Kualifikasi Dropdown (menggantikan posisi tombol Reset di atas) -->
+                        <!-- Kualifikasi Dropdown -->
                         <div class="filter-group">
                             <label for="kualifikasi-select">
                                 <span class="material-symbols-outlined"
@@ -1301,41 +1439,31 @@
                         </div>
                     </div>
 
-                    <!-- Baris Bawah: Cari Proyek, Rentang Nilai Proyek, dan Tombol Reset di Kanan -->
+                    <!-- Baris Bawah: Pencarian Sektor (JK) / Bidang & Layanan (NJK) yang muncul hanya saat SBU dipilih -->
                     <div class="filter-pills">
-                        <div class="filter-price-range">
-                            <span class="filter-pills-label" style="display: inline-flex; align-items: center; gap: 5px;">
-                                <span class="material-symbols-outlined" style="font-size: 17px; color: var(--royal);">work_history</span>
-                                Cari Proyek:
-                            </span>
-                            <div class="project-search-group">
-                                <span class="material-symbols-outlined project-search-icon">search</span>
-                                <input type="text" id="project-search-input" class="project-search-input" placeholder="Ketik proyek (cth: Gedung)...">
+                        <span id="sector-hint-text" class="filter-pills-label" style="display: inline-flex; align-items: center; gap: 6px;">
+                            <span class="material-symbols-outlined" style="font-size: 17px; color: var(--royal);">info</span>
+                            Pilih SBU untuk mencari sektor / bidang.
+                        </span>
+
+                        <div id="sector-combo-bar" class="sector-combo-bar">
+                            <label for="sector-search-input" class="sector-combo-label">
+                                <span class="material-symbols-outlined" style="font-size: 18px; color: var(--royal);">category</span>
+                                <span id="sector-combo-label-text">Sektor</span>:
+                            </label>
+                            <div class="sector-combo-wrap">
+                                <input type="text" id="sector-search-input" class="sector-combo-input" placeholder="Ketik atau pilih sektor / subklasifikasi..." autocomplete="off">
+                                <button type="button" id="sector-combo-clear" class="sector-combo-clear" title="Hapus pilihan" aria-label="Hapus pilihan">
+                                    <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                </button>
+                                <div id="sector-combo-list" class="sector-combo-list"></div>
                             </div>
-
-                            <span class="filter-inline-divider"></span>
-
-                            <span class="filter-pills-label" style="display: inline-flex; align-items: center; gap: 5px;">
-                                <span class="material-symbols-outlined" style="font-size: 17px; color: var(--royal);">payments</span>
-                                Nilai Proyek:
-                            </span>
-                            <div class="price-input-group">
-                                <span class="price-prefix">Rp</span>
-                                <input type="text" id="project-min-input" class="price-range-input" placeholder="Min (cth: 100.000.000)" inputmode="numeric">
-                            </div>
-                            <span class="price-separator">-</span>
-                            <div class="price-input-group">
-                                <span class="price-prefix">Rp</span>
-                                <input type="text" id="project-max-input" class="price-range-input" placeholder="Max (cth: 5.000.000.000)" inputmode="numeric">
-                            </div>
-
-                            <span class="filter-inline-divider"></span>
-
-                            <button type="button" id="btn-reset" class="btn-reset-filter" title="Reset semua filter">
-                                <span class="material-symbols-outlined" style="font-size: 17px;">refresh</span>
-                                Reset
-                            </button>
                         </div>
+
+                        <button type="button" id="btn-reset" class="btn-reset-filter" title="Reset semua filter">
+                            <span class="material-symbols-outlined" style="font-size: 17px;">refresh</span>
+                            Reset Filter
+                        </button>
                     </div>
                 </div>
 
@@ -1490,6 +1618,10 @@
     <script>
         // Data Anggota Terdaftar dikosongkan dari HTML statis dan dimuat langsung dari Database MySQL
         let memberData = [];
+        let sectorCatalog = {
+            'Jasa Konstruksi': [],
+            'Jasa Non Konstruksi': []
+        };
         let isAdminMode = false;
         let deletingMemberId = null;
 
@@ -1501,13 +1633,17 @@
 
         // Elements
         const searchInput = document.getElementById('search-input');
-        const projectSearchInput = document.getElementById('project-search-input');
         const sbuSelect = document.getElementById('sbu-select');
-        const wilayahSelect = document.getElementById('wilayah-select');
         const kualifikasiSelect = document.getElementById('kualifikasi-select');
-        const projectMinInput = document.getElementById('project-min-input');
-        const projectMaxInput = document.getElementById('project-max-input');
+        const sectorHintText = document.getElementById('sector-hint-text');
+        const sectorComboBar = document.getElementById('sector-combo-bar');
+        const sectorComboLabelText = document.getElementById('sector-combo-label-text');
+        const sectorSearchInput = document.getElementById('sector-search-input');
+        const sectorComboClear = document.getElementById('sector-combo-clear');
+        const sectorComboList = document.getElementById('sector-combo-list');
         const btnReset = document.getElementById('btn-reset');
+        let selectedFilterType = ''; // 'sector' atau 'sub'
+        let selectedFilterCode = '';
         const tbody = document.getElementById('directory-tbody');
         const recordShowingStart = document.getElementById('record-showing-start');
         const recordShowingEnd = document.getElementById('record-showing-end');
@@ -1562,6 +1698,89 @@
             if (statKecil) statKecil.textContent = (total > 0 ? Math.round((kecil / total) * 100) : 0) + '%';
         }
 
+        function renderSectorComboList(query = '') {
+            if (!sectorComboList || !sbuSelect) return;
+            const sbuVal = sbuSelect.value;
+            const sectors = Array.isArray(sectorCatalog[sbuVal]) ? sectorCatalog[sbuVal] : [];
+            const q = String(query || '').trim().toLowerCase();
+            const parentHint = (sbuVal === 'Jasa Non Konstruksi') ? 'Semua bidang ini' : 'Semua sektor ini';
+
+            let html = '';
+            let matchCount = 0;
+
+            sectors.forEach(sec => {
+                const secName = String((sec && sec.label) || '');
+                const secMatch = !q || secName.toLowerCase().includes(q);
+                const subItems = Array.isArray(sec.items) ? sec.items : [];
+                const matchedSubs = secMatch
+                    ? subItems
+                    : subItems.filter(it => String((it && it.judul) || '').toLowerCase().includes(q));
+
+                if (!secMatch && matchedSubs.length === 0) return;
+                matchCount++;
+
+                const isParentSel = (selectedFilterType === 'sector' && selectedFilterCode === sec.code) ? 'is-selected' : '';
+                html += `
+                    <div class="sector-combo-group-opt ${isParentSel}" data-type="sector" data-code="${escapeHtml(sec.code)}" data-label="${escapeHtml(secName)}">
+                        <span>${escapeHtml(secName)}</span>
+                        <span class="sector-combo-group-hint">${escapeHtml(parentHint)}</span>
+                    </div>
+                `;
+                matchedSubs.forEach(it => {
+                    const isSubSel = (selectedFilterType === 'sub' && selectedFilterCode === it.kode) ? 'is-selected' : '';
+                    html += `
+                        <div class="sector-combo-opt ${isSubSel}" data-type="sub" data-code="${escapeHtml(it.kode)}" data-label="${escapeHtml(it.judul)}">
+                            ${escapeHtml(it.judul)}
+                        </div>
+                    `;
+                });
+            });
+
+            if (matchCount === 0) {
+                sectorComboList.innerHTML = '<div class="sector-combo-empty">Tidak ada pilihan yang cocok.</div>';
+                return;
+            }
+
+            sectorComboList.innerHTML = html;
+
+            sectorComboList.querySelectorAll('[data-type]').forEach(opt => {
+                opt.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    selectedFilterType = opt.getAttribute('data-type') || '';
+                    selectedFilterCode = opt.getAttribute('data-code') || '';
+                    if (sectorSearchInput) sectorSearchInput.value = opt.getAttribute('data-label') || '';
+                    if (sectorComboClear) sectorComboClear.style.display = selectedFilterCode ? 'inline-flex' : 'none';
+                    sectorComboList.classList.remove('is-open');
+                    applyFilter();
+                });
+            });
+        }
+
+        function syncSectorComboVisibility(selectedSbu) {
+            selectedFilterType = '';
+            selectedFilterCode = '';
+            if (sectorSearchInput) sectorSearchInput.value = '';
+            if (sectorComboClear) sectorComboClear.style.display = 'none';
+            if (sectorComboList) sectorComboList.classList.remove('is-open');
+
+            if (selectedSbu === 'Jasa Konstruksi') {
+                if (sectorHintText) sectorHintText.style.display = 'none';
+                if (sectorComboBar) sectorComboBar.style.display = 'flex';
+                if (sectorComboLabelText) sectorComboLabelText.textContent = 'Sektor';
+                if (sectorSearchInput) sectorSearchInput.placeholder = 'Ketik atau pilih sektor...';
+                renderSectorComboList('');
+            } else if (selectedSbu === 'Jasa Non Konstruksi') {
+                if (sectorHintText) sectorHintText.style.display = 'none';
+                if (sectorComboBar) sectorComboBar.style.display = 'flex';
+                if (sectorComboLabelText) sectorComboLabelText.textContent = 'Bidang / Layanan';
+                if (sectorSearchInput) sectorSearchInput.placeholder = 'Ketik atau pilih bidang / layanan...';
+                renderSectorComboList('');
+            } else {
+                if (sectorHintText) sectorHintText.style.display = 'inline-flex';
+                if (sectorComboBar) sectorComboBar.style.display = 'none';
+            }
+        }
+
         // Load data from MySQL via Laravel API
         async function fetchMembersFromDatabase() {
             try {
@@ -1572,6 +1791,9 @@
                 if (res.ok) {
                     const data = await res.json();
                     memberData = Array.isArray(data.members) ? data.members : [];
+                    if (data.sector_catalog && typeof data.sector_catalog === 'object') {
+                        sectorCatalog = data.sector_catalog;
+                    }
                     if (false) {
                         isAdminMode = data.is_admin;
                     }
@@ -1579,6 +1801,7 @@
             } catch (err) {
                 console.error('Gagal mengambil data anggota:', err);
             }
+            syncSectorComboVisibility(sbuSelect ? sbuSelect.value : '');
             syncAdminControlsVisibility();
             updateStatsCards();
 
@@ -1594,11 +1817,11 @@
             if (urlMemberId) {
                 const parsedId = parseInt(urlMemberId, 10);
                 if (!Number.isNaN(parsedId)) {
-                    setTimeout(() => {
-                        if (typeof window.openModal === 'function') {
-                            window.openModal(parsedId);
-                        }
-                    }, 150);
+                    const targetMember = memberData.find(m => Number(m.id) === parsedId);
+                    if (targetMember && targetMember.target_url) {
+                        window.location.href = targetMember.target_url;
+                        return;
+                    }
                 }
             }
         }
@@ -1623,69 +1846,41 @@
             renderTable();
         });
 
-        function parseNumericRupiah(val) {
-            const cleaned = String(val ?? '').replace(/[^0-9]/g, '');
-            return cleaned === '' ? null : Number(cleaned);
-        }
-
-        function formatRupiahInput(inputEl) {
-            const digits = inputEl.value.replace(/[^0-9]/g, '');
-            if (!digits) {
-                inputEl.value = '';
-                return;
-            }
-            inputEl.value = Number(digits).toLocaleString('id-ID');
-        }
-
         // Filter Function
         function applyFilter() {
-            const query = searchInput.value.toLowerCase().trim();
-            const projectQuery = projectSearchInput ? projectSearchInput.value.toLowerCase().trim() : '';
-            const sbuVal = sbuSelect.value;
-            const wilayahVal = wilayahSelect.value;
+            const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+            const sbuVal = sbuSelect ? sbuSelect.value : '';
             const kualifikasiVal = kualifikasiSelect ? kualifikasiSelect.value : '';
-            const minPrice = projectMinInput ? parseNumericRupiah(projectMinInput.value) : null;
-            const maxPrice = projectMaxInput ? parseNumericRupiah(projectMaxInput.value) : null;
 
             filteredMembers = memberData.filter(item => {
-                // Pencarian utama hanya mencakup 3 hal: Nama Perusahaan, Subklasifikasi, dan No. Anggota (NPA)
-                const matchBasic =
-                    (item.name && item.name.toLowerCase().includes(query)) ||
-                    (item.npa && item.npa.toLowerCase().includes(query));
+                // Pencarian hanya berdasarkan Nama Perusahaan
+                const matchQuery = !query || (item.name && String(item.name).toLowerCase().includes(query));
 
-                const matchSubklasifikasi = Array.isArray(item.sbuItems) && item.sbuItems.some(sbuItem =>
-                    (sbuItem.code && sbuItem.code.toLowerCase().includes(query)) ||
-                    (Array.isArray(sbuItem.subbidang) && sbuItem.subbidang.some(sub => String(sub).toLowerCase().includes(query)))
-                );
-
-                const matchQuery = !query || matchBasic || matchSubklasifikasi;
-
-                const matchSbu = !sbuVal || item.sbu === sbuVal;
-                const matchWilayah = !wilayahVal || item.wilayah === wilayahVal;
-                const matchKualifikasi = !kualifikasiVal || item.kualifikasi === kualifikasiVal;
-
-                // Pencarian khusus Proyek (Nama Pekerjaan / KBLI) & Nilai Proyek
-                let matchProject = true;
-                if (projectQuery !== '' || minPrice !== null || maxPrice !== null) {
-                    matchProject = Array.isArray(item.projects) && item.projects.some(proj => {
-                        if (projectQuery !== '') {
-                            const matchName =
-                                (proj.nama_pekerjaan && String(proj.nama_pekerjaan).toLowerCase().includes(projectQuery)) ||
-                                (proj.kode_kbli && String(proj.kode_kbli).toLowerCase().includes(projectQuery)) ||
-                                (proj.judul_kbli && String(proj.judul_kbli).toLowerCase().includes(projectQuery));
-                            if (!matchName) return false;
-                        }
-                        if (minPrice !== null || maxPrice !== null) {
-                            const projVal = parseNumericRupiah(proj.nilai_proyek);
-                            if (projVal === null) return false;
-                            if (minPrice !== null && projVal < minPrice) return false;
-                            if (maxPrice !== null && projVal > maxPrice) return false;
-                        }
-                        return true;
-                    });
+                // Klasifikasi SBU otomatis (perusahaan yang punya JK & NJK muncul di keduanya)
+                let matchSbu = true;
+                if (sbuVal === 'Jasa Konstruksi') {
+                    matchSbu = Boolean(item.has_jk);
+                } else if (sbuVal === 'Jasa Non Konstruksi') {
+                    matchSbu = Boolean(item.has_njk);
                 }
 
-                return matchQuery && matchSbu && matchWilayah && matchKualifikasi && matchProject;
+                // Filter Sektor/Bidang ATAU Subklasifikasi/Subbidang (1 pencarian terpadu)
+                let matchSectorOrSub = true;
+                if (selectedFilterCode) {
+                    if (selectedFilterType === 'sector') {
+                        matchSectorOrSub = Array.isArray(item.sectors) && item.sectors.includes(selectedFilterCode);
+                    } else if (selectedFilterType === 'sub') {
+                        matchSectorOrSub = (
+                            (Array.isArray(item.sub_kodes) && item.sub_kodes.includes(selectedFilterCode)) ||
+                            (Array.isArray(item.sbuItems) && item.sbuItems.some(it => it && it.kode_kbli === selectedFilterCode))
+                        );
+                    }
+                }
+
+                // Filter Kualifikasi
+                const matchKualifikasi = !kualifikasiVal || item.kualifikasi === kualifikasiVal;
+
+                return matchQuery && matchSbu && matchSectorOrSub && matchKualifikasi;
             });
 
             currentPage = 1;
@@ -1755,11 +1950,13 @@
                     </button>
                 ` : '';
 
+                const profileUrl = item.target_url || ('/perusahaan/' + encodeURIComponent(item.slug || item.id));
+
                 return `
                     <tr>
                         <td class="col-number" style="text-align: center; font-weight: 600; color: var(--slate-500);">${startIndex + index + 1}</td>
                         <td class="col-nama">
-                            <span class="company-name-text" onclick="openMemberModalById(${item.id})">${escapeHtml(item.name)}</span>
+                            <a href="${escapeHtml(profileUrl)}" class="company-name-text" style="text-decoration: none;">${escapeHtml(item.name)}</a>
                         </td>
                         <td class="col-npa">
                             <span class="npa-cell">${escapeHtml(item.npa)}</span>
@@ -1781,10 +1978,10 @@
                         </td>
                         <td class="col-detail" style="text-align: center; white-space: nowrap;">
                             <div style="display: inline-flex; align-items: center; gap: 6px; justify-content: center;">
-                                <button type="button" class="btn-view-detail" onclick="openMemberModalById(${item.id})" title="Lihat Detail Profil">
+                                <a href="${escapeHtml(profileUrl)}" class="btn-view-detail" style="text-decoration: none;" title="Buka Halaman Perusahaan">
                                     <span class="material-symbols-outlined" style="font-size: 16px;">visibility</span>
                                     <span class="btn-view-detail__text">Detail</span>
-                                </button>
+                                </a>
                                 ${adminActionButtons}
                             </div>
                         </td>
@@ -1987,40 +2184,58 @@
         }
 
         // Event Listeners
-        searchInput.addEventListener('input', applyFilter);
-        if (projectSearchInput) {
-            projectSearchInput.addEventListener('input', applyFilter);
+        if (searchInput) {
+            searchInput.addEventListener('input', applyFilter);
         }
-        sbuSelect.addEventListener('change', applyFilter);
-        wilayahSelect.addEventListener('change', applyFilter);
+        if (sbuSelect) {
+            sbuSelect.addEventListener('change', () => {
+                syncSectorComboVisibility(sbuSelect.value);
+                applyFilter();
+            });
+        }
+        if (sectorSearchInput) {
+            sectorSearchInput.addEventListener('focus', () => {
+                renderSectorComboList(sectorSearchInput.value);
+                if (sectorComboList) sectorComboList.classList.add('is-open');
+            });
+            sectorSearchInput.addEventListener('input', () => {
+                selectedFilterType = '';
+                selectedFilterCode = '';
+                if (sectorComboClear) sectorComboClear.style.display = sectorSearchInput.value ? 'inline-flex' : 'none';
+                renderSectorComboList(sectorSearchInput.value);
+                if (sectorComboList) sectorComboList.classList.add('is-open');
+                applyFilter();
+            });
+            sectorSearchInput.addEventListener('blur', () => {
+                setTimeout(() => {
+                    if (sectorComboList) sectorComboList.classList.remove('is-open');
+                }, 150);
+            });
+        }
+        if (sectorComboClear) {
+            sectorComboClear.addEventListener('click', () => {
+                selectedFilterType = '';
+                selectedFilterCode = '';
+                if (sectorSearchInput) sectorSearchInput.value = '';
+                sectorComboClear.style.display = 'none';
+                renderSectorComboList('');
+                applyFilter();
+            });
+        }
         if (kualifikasiSelect) {
             kualifikasiSelect.addEventListener('change', applyFilter);
         }
 
-        if (projectMinInput) {
-            projectMinInput.addEventListener('input', () => {
-                formatRupiahInput(projectMinInput);
+        if (btnReset) {
+            btnReset.addEventListener('click', () => {
+                if (searchInput) searchInput.value = '';
+                if (sbuSelect) sbuSelect.value = '';
+                syncSectorComboVisibility('');
+                if (kualifikasiSelect) kualifikasiSelect.value = '';
+                selectedKualifikasi = '';
                 applyFilter();
             });
         }
-        if (projectMaxInput) {
-            projectMaxInput.addEventListener('input', () => {
-                formatRupiahInput(projectMaxInput);
-                applyFilter();
-            });
-        }
-
-        btnReset.addEventListener('click', () => {
-            searchInput.value = '';
-            if (projectSearchInput) projectSearchInput.value = '';
-            sbuSelect.value = '';
-            wilayahSelect.value = '';
-            if (kualifikasiSelect) kualifikasiSelect.value = '';
-            if (projectMinInput) projectMinInput.value = '';
-            if (projectMaxInput) projectMaxInput.value = '';
-            selectedKualifikasi = '';
-            applyFilter();
-        });
 
         // Modal close events
         modalCloseBtn.addEventListener('click', closeMemberModal);
@@ -2038,7 +2253,7 @@
         // Initialize Table from Database
         fetchMembersFromDatabase();
     </script>
-    <script src="js/script.js?v=cerah18"></script>
+    <script src="js/script.js?v=cerah19"></script>
 </body>
 
 </html>

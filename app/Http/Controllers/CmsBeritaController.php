@@ -93,18 +93,18 @@ class CmsBeritaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        // Cache hasil penuh halaman beranda/berita selama 60 detik agar tidak membebani DB & filesystem di setiap request
-        $payload = Cache::remember('cms_berita_index_v1', 60, function () {
-            if (!Cache::has('cms_berita_schema_ready_v1')) {
-                try {
-                    if (!DB::getSchemaBuilder()->hasColumn('cms_berita', 'publikasi_slot')) {
-                        DB::statement("ALTER TABLE `cms_berita` ADD COLUMN `publikasi_slot` INT NOT NULL DEFAULT 0 AFTER `homepage_slot`");
-                    }
-                    Cache::put('cms_berita_schema_ready_v1', true, 86400);
-                } catch (\Throwable $e) {
-                    // Ignore if column already exists
+        if (!Cache::has('cms_berita_schema_ready_v1')) {
+            try {
+                if (!DB::getSchemaBuilder()->hasColumn('cms_berita', 'publikasi_slot')) {
+                    DB::statement("ALTER TABLE `cms_berita` ADD COLUMN `publikasi_slot` INT NOT NULL DEFAULT 0 AFTER `homepage_slot`");
                 }
+                Cache::put('cms_berita_schema_ready_v1', true, 86400);
+            } catch (\Throwable $e) {
+                // Ignore if column already exists
             }
+        }
+
+        $payload = (function () {
 
             $rows = DB::table('cms_berita')
                 ->orderByDesc('tanggal')
@@ -228,9 +228,9 @@ class CmsBeritaController extends Controller
                 'hero_phrases'       => $heroPhrases,
                 'hero_backgrounds'   => $heroBackgrounds,
             ];
-        });
+        })();
 
-        return response()->json($payload);
+        return response()->json($payload)->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function show(string $slug): JsonResponse

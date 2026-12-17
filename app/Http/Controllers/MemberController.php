@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SbuCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MemberController extends Controller
 {
@@ -89,56 +91,116 @@ class MemberController extends Controller
     /**
      * Format a single company row with its preloaded SBU and project rows for the frontend.
      */
-    private function formatCompanyForFrontend(object $comp, array $sbuRows = [], array $projectRows = []): array
+    private function formatCompanyForFrontend(object $comp, array $sbuRows = [], array $experienceRows = []): array
     {
-        $compKategori = (string) ($comp->kategori_sbu ?: 'Jasa Konstruksi');
-
         $sbuItems = [];
+        $hasJk = false;
+        $hasNjk = false;
+        $sectorMap = [];
+
         foreach ($sbuRows as $s) {
+            $kode = (string) ($s->kode_kbli ?? '');
+            $jenis = $this->resolveJenisSbu($s->jenis_sbu ?? null, $kode, 'NJK dan JK');
+            $isNjk = ($jenis === 'Non Jasa Konstruksi');
+            if ($isNjk) {
+                $hasNjk = true;
+            } else {
+                $hasJk = true;
+            }
+            $sec = SbuCatalog::resolveSector($kode, $jenis);
+            $sectorMap[$sec['code']] = $sec;
+
             $sbuItems[] = [
-                'code'        => trim(($s->kode_kbli ?? '') . ' - ' . ($s->judul_kbli ?? ''), ' -'),
-                'jenis'       => $this->resolveJenisSbu($s->jenis_sbu ?? null, (string) ($s->kode_kbli ?? ''), $compKategori),
-                'kelas'       => $s->kualifikasi ?: ($comp->kualifikasi ?: 'Menengah'),
-                'masaBerlaku' => !empty($s->masa_berlaku) ? date('d-m-Y', strtotime((string) $s->masa_berlaku)) : '-',
-                'subbidang'   => [],
+                'code'         => trim($kode . ' - ' . ($s->judul_kbli ?? ''), ' -'),
+                'kode_kbli'    => $kode,
+                'judul_kbli'   => (string) ($s->judul_kbli ?? ''),
+                'jenis'        => $isNjk ? 'Jasa Non Konstruksi' : 'Jasa Konstruksi',
+                'sektor_code'  => $sec['code'],
+                'sektor_label' => $sec['label'],
+                'kelas'        => $s->kualifikasi ?: ($comp->kualifikasi ?: 'Menengah'),
+                'masaBerlaku'  => !empty($s->masa_berlaku) ? date('d-m-Y', strtotime((string) $s->masa_berlaku)) : '-',
+                'subbidang'    => [],
             ];
         }
 
-        $projects = [];
-        foreach ($projectRows as $p) {
-            $rawNilai = preg_replace('/[^0-9]/', '', (string) ($p->nilai_proyek ?? ''));
-            $formattedNilai = $rawNilai !== ''
-                ? 'Rp ' . number_format((float) $rawNilai, 0, ',', '.')
-                : ($p->nilai_proyek ?: '-');
+        $sbuCategories = [];
+        if ($hasJk) {
+            $sbuCategories[] = 'Jasa Konstruksi';
+        }
+        if ($hasNjk) {
+            $sbuCategories[] = 'Jasa Non Konstruksi';
+        }
 
-            $projects[] = [
-                'id'             => (int) $p->id,
-                'kode_kbli'      => $p->kode_kbli ?? '-',
-                'judul_kbli'     => $p->judul_kbli ?? '-',
-                'jenis_sbu'      => $this->resolveJenisSbu($p->jenis_sbu ?? null, (string) ($p->kode_kbli ?? ''), $compKategori),
-                'nama_pekerjaan' => $p->nama_pekerjaan ?? '-',
-                'nilai_proyek'   => $formattedNilai,
-                'tahun_proyek'   => $p->tahun_proyek ?: '-',
-                'lama_proyek'    => $p->lama_proyek ?: '-',
+        if ($hasJk && $hasNjk) {
+            $sbuDisplay = 'Jasa Konstruksi & Jasa Non Konstruksi';
+        } elseif ($hasJk) {
+            $sbuDisplay = 'Jasa Konstruksi';
+        } elseif ($hasNjk) {
+            $sbuDisplay = 'Jasa Non Konstruksi';
+        } else {
+            $sbuDisplay = '-';
+        }
+
+        $experiences = [];
+        foreach ($experienceRows as $e) {
+            $rawNilai = preg_replace('/[^0-9]/', '', (string) ($e->nilai_proyek ?? ''));
+            $formattedNilai = ($rawNilai !== '' && !str_contains(strtolower((string) ($e->nilai_proyek ?? '')), 'rp'))
+                ? 'Rp ' . number_format((float) $rawNilai, 0, ',', '.')
+                : ((string) ($e->nilai_proyek ?: '-'));
+
+            $experiences[] = [
+                'id'              => (int) $e->id,
+                'nama_pekerjaan'  => (string) ($e->nama_pekerjaan ?? '-'),
+                'pemberi_tugas'   => (string) ($e->pemberi_tugas ?? '-'),
+                'lokasi'          => (string) ($e->lokasi ?? '-'),
+                'nilai_proyek'    => $formattedNilai,
+                'tanggal_mulai'   => (string) ($e->tanggal_mulai ?? ''),
+                'tanggal_selesai' => (string) ($e->tanggal_selesai ?? ''),
+                'tahun_proyek'    => (string) ($e->tahun_proyek ?: '-'),
+                'lama_proyek'     => (string) ($e->lama_proyek ?: '-'),
+                'deskripsi'       => (string) ($e->deskripsi ?? ''),
+                'gambar'          => ltrim((string) ($e->gambar ?? ''), '/'),
             ];
+        }
+
+        $slug = trim((string) ($comp->slug ?? ''));
+        if ($slug === '') {
+            $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', (string) ($comp->nama_pt ?? 'perusahaan')) ?? '', '-'));
+            if ($slug === '') {
+                $slug = (string) $comp->id;
+            }
         }
 
         return [
-            'id'              => (int) $comp->id,
-            'name'            => (string) ($comp->nama_pt ?? ''),
-            'npa'             => (string) ($comp->no_kta ?? ''),
-            'status'          => (string) ($comp->status ?: 'Penuh'),
-            'kualifikasi'     => (string) ($comp->kualifikasi ?: 'Menengah'),
-            'wilayah'         => (string) ($comp->wilayah ?: 'Jakarta Selatan'),
-            'sbu'             => $this->mapCi4ToWebSbu($compKategori),
-            'alamat_domisili' => (string) ($comp->alamat_pt ?: '-'),
-            'alamat_surat'    => (string) ($comp->alamat_surat ?: ($comp->alamat_pt ?: '-')),
-            'telepon'         => (string) ($comp->telepon ?: '-'),
-            'fax'             => (string) ($comp->fax ?: '-'),
-            'email'           => (string) ($comp->email ?: '-'),
-            'website'         => (string) ($comp->website ?: '-'),
-            'sbuItems'        => $sbuItems,
-            'projects'        => $projects,
+            'id'                  => (int) $comp->id,
+            'slug'                => $slug,
+            'target_url'          => '/perusahaan/' . rawurlencode($slug),
+            'name'                => (string) ($comp->nama_pt ?? ''),
+            'nama_pjbu'           => (string) ($comp->nama_pjbu ?: '-'),
+            'npa'                 => (string) ($comp->no_kta ?? ''),
+            'status'              => (string) ($comp->status ?: 'Penuh'),
+            'kualifikasi'         => (string) ($comp->kualifikasi ?: 'Menengah'),
+            'wilayah'             => (string) ($comp->wilayah ?: 'Jakarta Selatan'),
+            'sbu'                 => $sbuDisplay,
+            'has_jk'              => $hasJk,
+            'has_njk'             => $hasNjk,
+            'sbu_categories'      => $sbuCategories,
+            'sectors'             => array_keys($sectorMap),
+            'sub_kodes'           => array_values(array_unique(array_filter(array_map(static fn ($it) => (string) ($it['kode_kbli'] ?? ''), $sbuItems)))),
+            'sector_details'      => array_values($sectorMap),
+            'alamat_domisili'     => (string) ($comp->alamat_pt ?: '-'),
+            'alamat_surat'        => (string) ($comp->alamat_surat ?: ($comp->alamat_pt ?: '-')),
+            'telepon'             => (string) ($comp->telepon ?: '-'),
+            'fax'                 => (string) ($comp->fax ?: '-'),
+            'email'               => (string) ($comp->email ?: '-'),
+            'website'             => (string) ($comp->website ?: '-'),
+            'logo'                => ltrim((string) ($comp->logo ?? ''), '/'),
+            'deskripsi'           => (string) ($comp->deskripsi ?? ''),
+            'nama_pic'            => (string) ($comp->nama_pic ?? ''),
+            'no_pic'              => (string) ($comp->no_pic ?? ''),
+            'company_profile_pdf' => ltrim((string) ($comp->company_profile_pdf ?? ''), '/'),
+            'sbuItems'            => $sbuItems,
+            'experiences'         => $experiences,
         ];
     }
 
@@ -234,94 +296,204 @@ class MemberController extends Controller
     }
 
     /**
+     * Extract comparable completion sort key (YYYYMMDD) from an experience row.
+     */
+    private function extractExperienceCompletionKey(object $e): string
+    {
+        $end = trim((string) ($e->tanggal_selesai ?? ''));
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $end, $m)) {
+            return $m[1] . $m[2] . $m[3];
+        }
+        if (preg_match('/^(\d{4})-(\d{2})$/', $end, $m)) {
+            return $m[1] . $m[2] . '31';
+        }
+
+        $start = trim((string) ($e->tanggal_mulai ?? ''));
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $start, $m)) {
+            return $m[1] . $m[2] . $m[3];
+        }
+        if (preg_match('/^(\d{4})-(\d{2})$/', $start, $m)) {
+            return $m[1] . $m[2] . '01';
+        }
+
+        $haystack = trim((string) ($e->tahun_proyek ?? '') . ' ' . (string) ($e->lama_proyek ?? ''));
+        if ($haystack !== '' && preg_match_all('/\b((?:19|20)\d{2})\b/', $haystack, $ym) && !empty($ym[1])) {
+            $maxYear = max(array_map('intval', $ym[1]));
+            return $maxYear . '0000';
+        }
+
+        return '00000000';
+    }
+
+    /**
+     * Sort experience rows descending by completion year/date (newest finished first).
+     */
+    private function sortExperiencesDesc(array $rows): array
+    {
+        usort($rows, function (object $a, object $b): int {
+            $ka = $this->extractExperienceCompletionKey($a);
+            $kb = $this->extractExperienceCompletionKey($b);
+            $cmp = strcmp($kb, $ka);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            return ((int) ($b->id ?? 0)) <=> ((int) ($a->id ?? 0));
+        });
+        return $rows;
+    }
+
+    /**
      * Return all members and summary statistics as JSON from the Single Source of Truth (`companies`, `sbu`, `sbu_projects`).
      * Uses 3 batch queries + short-TTL caching (eliminating N+1 queries and per-request Schema checks).
      */
     public function index(): JsonResponse
     {
-        $cached = Cache::remember(self::DIRECTORY_CACHE_KEY, self::DIRECTORY_CACHE_TTL, function () {
-            $companies = DB::table('companies')->orderBy('id', 'asc')->get();
-            $companyIds = $companies->pluck('id')->all();
+        $companies = DB::table('companies')->orderBy('id', 'asc')->get();
+        $companyIds = $companies->pluck('id')->all();
 
-            $sbusByCompany = [];
-            $projectsByCompany = [];
+        $sbusByCompany = [];
+        $experiencesByCompany = [];
 
-            if (!empty($companyIds)) {
-                $allSbus = DB::table('sbu')
+        if (!empty($companyIds)) {
+            $allSbus = DB::table('sbu')
+                ->whereIn('company_id', $companyIds)
+                ->orderBy('id', 'asc')
+                ->get();
+
+            foreach ($allSbus as $s) {
+                $sbusByCompany[(int) $s->company_id][] = $s;
+            }
+
+            if (Schema::hasTable('company_experiences')) {
+                $allExps = DB::table('company_experiences')
                     ->whereIn('company_id', $companyIds)
-                    ->orderBy('id', 'asc')
                     ->get();
-
-                $sbuCompanyMap = [];
-                foreach ($allSbus as $s) {
-                    $cId = (int) $s->company_id;
-                    $sbusByCompany[$cId][] = $s;
-                    $sbuCompanyMap[(int) $s->id] = $s;
+                foreach ($allExps as $e) {
+                    $experiencesByCompany[(int) $e->company_id][] = $e;
                 }
-
-                $sbuIds = array_keys($sbuCompanyMap);
-                if (!empty($sbuIds)) {
-                    $allProjects = DB::table('sbu_projects')
-                        ->whereIn('sbu_id', $sbuIds)
-                        ->orderBy('id', 'asc')
-                        ->get();
-
-                    foreach ($allProjects as $p) {
-                        $sbuObj = $sbuCompanyMap[(int) $p->sbu_id] ?? null;
-                        if ($sbuObj) {
-                            $p->kode_kbli = $sbuObj->kode_kbli ?? '-';
-                            $p->judul_kbli = $sbuObj->judul_kbli ?? '-';
-                            $p->jenis_sbu = $sbuObj->jenis_sbu ?? null;
-                            $projectsByCompany[(int) $sbuObj->company_id][] = $p;
-                        }
-                    }
+                foreach ($experiencesByCompany as $cid => $expList) {
+                    $experiencesByCompany[$cid] = $this->sortExperiencesDesc($expList);
                 }
             }
+        }
 
-            $total = $companies->count();
-            $besarCount = 0;
-            $menengahCount = 0;
-            $kecilCount = 0;
-            $formatted = [];
+        $total = $companies->count();
+        $besarCount = 0;
+        $menengahCount = 0;
+        $kecilCount = 0;
+        $formatted = [];
 
-            foreach ($companies as $comp) {
-                $kual = (string) ($comp->kualifikasi ?? '');
-                if ($kual === 'Besar') {
-                    $besarCount++;
-                } elseif ($kual === 'Menengah') {
-                    $menengahCount++;
-                } elseif ($kual === 'Kecil') {
-                    $kecilCount++;
-                }
-
-                $cId = (int) $comp->id;
-                $formatted[] = $this->formatCompanyForFrontend(
-                    $comp,
-                    $sbusByCompany[$cId] ?? [],
-                    $projectsByCompany[$cId] ?? []
-                );
+        foreach ($companies as $comp) {
+            $kual = (string) ($comp->kualifikasi ?? '');
+            if ($kual === 'Besar') {
+                $besarCount++;
+            } elseif ($kual === 'Menengah') {
+                $menengahCount++;
+            } elseif ($kual === 'Kecil') {
+                $kecilCount++;
             }
 
-            return [
-                'stats' => [
-                    'total'          => $total,
-                    'besar_count'    => $besarCount,
-                    'menengah_count' => $menengahCount,
-                    'kecil_count'    => $kecilCount,
-                    'besar_pct'      => $total > 0 ? round(($besarCount / $total) * 100) : 0,
-                    'menengah_pct'   => $total > 0 ? round(($menengahCount / $total) * 100) : 0,
-                    'kecil_pct'      => $total > 0 ? round(($kecilCount / $total) * 100) : 0,
-                ],
-                'members' => $formatted,
-            ];
-        });
+            $cId = (int) $comp->id;
+            $formatted[] = $this->formatCompanyForFrontend(
+                $comp,
+                $sbusByCompany[$cId] ?? [],
+                $experiencesByCompany[$cId] ?? []
+            );
+        }
 
         return response()->json([
-            'success'  => true,
-            'is_admin' => $this->isAdmin(),
-            'stats'    => $cached['stats'],
-            'members'  => $cached['members'],
+            'success'        => true,
+            'is_admin'       => $this->isAdmin(),
+            'sector_catalog' => SbuCatalog::getSectorsByCategory(),
+            'stats'          => [
+                'total'          => $total,
+                'besar_count'    => $besarCount,
+                'menengah_count' => $menengahCount,
+                'kecil_count'    => $kecilCount,
+                'besar_pct'      => $total > 0 ? round(($besarCount / $total) * 100) : 0,
+                'menengah_pct'   => $total > 0 ? round(($menengahCount / $total) * 100) : 0,
+                'kecil_pct'      => $total > 0 ? round(($kecilCount / $total) * 100) : 0,
+            ],
+            'members'        => $formatted,
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    public function showCompany(string $slug): JsonResponse
+    {
+        $row = null;
+        if (Schema::hasColumn('companies', 'slug')) {
+            $row = DB::table('companies')->where('slug', $slug)->first();
+        }
+        if (!$row && is_numeric($slug)) {
+            $row = DB::table('companies')->where('id', (int) $slug)->first();
+        }
+        if (!$row) {
+            $all = DB::table('companies')->get();
+            foreach ($all as $c) {
+                $computed = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', (string) ($c->nama_pt ?? '')) ?? '', '-'));
+                if ($computed === strtolower($slug)) {
+                    $row = $c;
+                    break;
+                }
+            }
+        }
+
+        if (!$row) {
+            return response()->json(['message' => 'Profil perusahaan tidak ditemukan.'], 404);
+        }
+
+        $sbus = DB::table('sbu')->where('company_id', $row->id)->orderBy('id', 'asc')->get()->all();
+        $exps = Schema::hasTable('company_experiences')
+            ? $this->sortExperiencesDesc(
+                DB::table('company_experiences')->where('company_id', $row->id)->get()->all()
+            )
+            : [];
+
+        return response()->json([
+            'company' => $this->formatCompanyForFrontend($row, $sbus, $exps),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    public function storeCompanyMessage(Request $request, string $slug): JsonResponse
+    {
+        if (!Schema::hasTable('company_messages')) {
+            return response()->json(['message' => 'Layanan pesan perusahaan belum tersedia.'], 500);
+        }
+
+        $row = null;
+        if (Schema::hasColumn('companies', 'slug')) {
+            $row = DB::table('companies')->where('slug', $slug)->first();
+        }
+        if (!$row && is_numeric($slug)) {
+            $row = DB::table('companies')->where('id', (int) $slug)->first();
+        }
+        if (!$row) {
+            return response()->json(['message' => 'Perusahaan tidak ditemukan.'], 404);
+        }
+
+        $validated = $request->validate([
+            'nama_perusahaan'  => ['required', 'string', 'max:255'],
+            'email_perusahaan' => ['required', 'email', 'max:150'],
+            'no_telepon'       => ['required', 'string', 'max:100'],
+            'nama_pic'         => ['required', 'string', 'max:150'],
+            'pesan'            => ['required', 'string', 'max:3000'],
         ]);
+
+        DB::table('company_messages')->insert([
+            'company_id'       => (int) $row->id,
+            'nama_perusahaan'  => trim($validated['nama_perusahaan']),
+            'email_perusahaan' => trim($validated['email_perusahaan']),
+            'no_telepon'       => trim($validated['no_telepon']),
+            'nama_pic'         => trim($validated['nama_pic']),
+            'pesan'            => trim($validated['pesan']),
+            'is_read'          => 0,
+            'created_at'       => now(),
+        ]);
+
+        return response()->json([
+            'status'  => 'ok',
+            'message' => 'Pesan Anda telah berhasil dikirim ke dashboard ' . $row->nama_pt . '.',
+        ], 201);
     }
 
     /**

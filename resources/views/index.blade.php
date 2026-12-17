@@ -1,8 +1,24 @@
 @php
-    $ssrHomepageCms = \Illuminate\Support\Facades\Cache::remember('homepage_ssr_cms_v1', 15, function () {
+    $ssrHomepageCms = (function () {
         $heroBackgrounds = [];
         $heroBanners = [];
+        $heroPhrases = [];
         $bentoSlots = [1 => null, 2 => null, 3 => null];
+
+        try {
+            $phraseRows = \Illuminate\Support\Facades\DB::table('cms_hero_phrases')
+                ->where('is_active', 1)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->get(['teks']);
+            foreach ($phraseRows as $p) {
+                $t = trim((string) ($p->teks ?? ''));
+                if ($t !== '') {
+                    $heroPhrases[] = $t;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
 
         try {
             $bgRows = \Illuminate\Support\Facades\DB::table('cms_hero_backgrounds')
@@ -71,9 +87,10 @@
         return [
             'backgrounds' => $heroBackgrounds,
             'banners'     => $heroBanners,
+            'phrases'     => $heroPhrases,
             'bento'       => $bentoSlots,
         ];
-    });
+    })();
 
     $ssrHeroBgs = !empty($ssrHomepageCms['backgrounds'])
         ? $ssrHomepageCms['backgrounds']
@@ -88,6 +105,7 @@
             ['subjudul' => 'e-Magazine Edisi 79', 'judul' => 'Majalah INKINDO DKI Jakarta', 'gambar' => 'assets/gambar1.webp', 'target_url' => '#berita'],
         ];
 
+    $ssrHeroPhrases = $ssrHomepageCms['phrases'];
     $ssrBento = $ssrHomepageCms['bento'];
     $ssrBannerSig = array_map(
         static fn ($b) => [$b['gambar'], $b['judul'], $b['subjudul'], $b['target_url']],
@@ -228,13 +246,13 @@
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/login"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">groups</span>
-                        <span><strong>Login Anggota INKINDO</strong><small>Akses portal untuk anggota terdaftar</small></span>
+                        <span><strong>Login Anggota INKINDO DKI</strong><small>Akses portal untuk anggota terdaftar</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
                 <li><a href="{{ rtrim(config('app.sim_url', 'http://localhost:8080'), '/') }}/auth/register"
                         class="panel-link">
                         <span class="material-symbols-outlined panel-link__icon">person_add</span>
-                        <span><strong>Pendaftaran Anggota INKINDO</strong><small>Registrasi baru keanggotaan INKINDO</small></span>
+                        <span><strong>Pendaftaran Anggota INKINDO DKI</strong><small>Registrasi baru keanggotaan INKINDO DKI</small></span>
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
@@ -272,6 +290,16 @@
                         <span class="material-symbols-outlined panel-link__arrow">chevron_right</span>
                     </a></li>
             </ul>
+            <div class="side-anggota-search" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+                <label style="display: block; font-size: 13px; font-weight: 700; color: var(--slate-900); margin-bottom: 8px;">Cari Perusahaan Anggota</label>
+                <form class="side-anggota-search-form" style="display: flex; gap: 6px;">
+                    <input type="text" class="side-anggota-search-input" placeholder="Ketik nama PT..." autocomplete="off" style="flex: 1; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-family: inherit;">
+                    <button type="submit" style="background: #0B62A2; color: #fff; border: none; border-radius: 10px; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">search</span>
+                    </button>
+                </form>
+                <div class="side-anggota-search-results" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto;"></div>
+            </div>
         </div>
 
         <!-- Mitra Kerja -->
@@ -380,10 +408,13 @@
                     <div class="hero-search hero-search--display" id="hero-search" role="region"
                         aria-label="Sambutan Interaktif">
                         <div class="hero-search__display">
-                            <span class="hero-search__text" id="hero-type-text">Selamat Datang</span>
+                            <span class="hero-search__text" id="hero-type-text">{{ $ssrHeroPhrases[0] ?? '' }}</span>
                             <span class="hero-type__cursor" aria-hidden="true">|</span>
                         </div>
                     </div>
+                    <script>
+                        window.__SSR_HERO_PHRASES = @json($ssrHeroPhrases);
+                    </script>
 
                     <!-- Carousel banner + #GERCEP -->
                     <div class="hero-banner-row">
@@ -712,8 +743,12 @@
                         }
 
                         function applyHeroPhrases(phrases) {
-                            if (!Array.isArray(phrases) || phrases.length === 0) return;
+                            if (!Array.isArray(phrases)) return;
+                            window.__PENDING_HERO_PHRASES = phrases.slice();
                             if (typeof window.__setHeroPhrases === 'function') {
+                                if (Array.isArray(window.__SSR_HERO_PHRASES) && JSON.stringify(phrases) === JSON.stringify(window.__SSR_HERO_PHRASES)) {
+                                    return;
+                                }
                                 window.__setHeroPhrases(phrases);
                             }
                         }
@@ -846,7 +881,7 @@
                                 if (data && Array.isArray(data.hero_banners) && data.hero_banners.length > 0) {
                                     applyHeroBanners(data.hero_banners);
                                 }
-                                if (data && Array.isArray(data.hero_phrases) && data.hero_phrases.length > 0) {
+                                if (data && Array.isArray(data.hero_phrases)) {
                                     applyHeroPhrases(data.hero_phrases);
                                 }
                                 if (data && Array.isArray(data.hero_backgrounds) && data.hero_backgrounds.length > 0) {
@@ -881,7 +916,7 @@
     <!-- ================= FOOTER ================= -->
 @include('partials.footer')
 
-    <script src="js/script.js?v=cerah18" defer></script>
+    <script src="js/script.js?v=cerah19" defer></script>
 </body>
 
 </html>
