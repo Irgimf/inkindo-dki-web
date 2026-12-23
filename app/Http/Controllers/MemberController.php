@@ -141,25 +141,58 @@ class MemberController extends Controller
             $sbuDisplay = '-';
         }
 
+        $fmtDate = static function (?string $raw): string {
+            $v = trim((string) $raw);
+            if ($v === '') {
+                return '';
+            }
+            $months = [
+                '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
+                '05' => 'Mei', '06' => 'Jun', '07' => 'Jul', '08' => 'Agu',
+                '09' => 'Sep', '10' => 'Okt', '11' => 'Nov', '12' => 'Des',
+            ];
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m)) {
+                return ((int) $m[3]) . ' ' . ($months[$m[2]] ?? $m[2]) . ' ' . $m[1];
+            }
+            if (preg_match('/^(\d{4})-(\d{2})$/', $v, $m)) {
+                return ($months[$m[2]] ?? $m[2]) . ' ' . $m[1];
+            }
+            return $v;
+        };
+
         $experiences = [];
         foreach ($experienceRows as $e) {
-            $rawNilai = preg_replace('/[^0-9]/', '', (string) ($e->nilai_proyek ?? ''));
-            $formattedNilai = ($rawNilai !== '' && !str_contains(strtolower((string) ($e->nilai_proyek ?? '')), 'rp'))
+            $rawStr = (string) ($e->nilai_proyek ?? '');
+            $rawNoDec = preg_replace('/[,\.]\d{2}$/', '', trim($rawStr));
+            $rawNilai = preg_replace('/[^0-9]/', '', $rawNoDec ?? '');
+            $nilaiAngka = $rawNilai !== '' ? (int) $rawNilai : 0;
+            $formattedNilai = $rawNilai !== ''
                 ? 'Rp ' . number_format((float) $rawNilai, 0, ',', '.')
-                : ((string) ($e->nilai_proyek ?: '-'));
+                : ($rawStr ?: '-');
+            $formattedNilaiAngkaOnly = $rawNilai !== ''
+                ? number_format((float) $rawNilai, 0, ',', '.')
+                : ($rawStr ?: '-');
+
+            $tglKontrakFmt = $fmtDate($e->tgl_kontrak ?? ($e->tanggal_mulai ?? ''));
+            $tglBastFmt    = $fmtDate($e->tgl_bast ?? ($e->tanggal_selesai ?? ''));
 
             $experiences[] = [
-                'id'              => (int) $e->id,
-                'nama_pekerjaan'  => (string) ($e->nama_pekerjaan ?? '-'),
-                'pemberi_tugas'   => (string) ($e->pemberi_tugas ?? '-'),
-                'lokasi'          => (string) ($e->lokasi ?? '-'),
-                'nilai_proyek'    => $formattedNilai,
-                'tanggal_mulai'   => (string) ($e->tanggal_mulai ?? ''),
-                'tanggal_selesai' => (string) ($e->tanggal_selesai ?? ''),
-                'tahun_proyek'    => (string) ($e->tahun_proyek ?: '-'),
-                'lama_proyek'     => (string) ($e->lama_proyek ?: '-'),
-                'deskripsi'       => (string) ($e->deskripsi ?? ''),
-                'gambar'          => ltrim((string) ($e->gambar ?? ''), '/'),
+                'id'                   => (int) $e->id,
+                'nama_pekerjaan'       => (string) ($e->nama_pekerjaan ?? '-'),
+                'lokasi'               => (string) ($e->lokasi ?? ''),
+                'pemberi_tugas'        => (string) ($e->pemberi_tugas ?? ''),
+                'alamat_pemberi_tugas' => (string) ($e->alamat_pemberi_tugas ?? ''),
+                'no_kontrak'           => (string) ($e->no_kontrak ?? ''),
+                'tgl_kontrak'          => $tglKontrakFmt,
+                'no_bast'              => (string) ($e->no_bast ?? ''),
+                'tgl_bast'             => $tglBastFmt,
+                'nilai_proyek'         => $formattedNilai,
+                'nilai_proyek_rp'      => $formattedNilaiAngkaOnly,
+                'nilai_proyek_angka'   => $nilaiAngka,
+                'tanggal_mulai'        => (string) ($e->tanggal_mulai ?? ''),
+                'tanggal_selesai'      => (string) ($e->tanggal_selesai ?? ''),
+                'tahun_proyek'         => (string) ($e->tahun_proyek ?: '-'),
+                'lama_proyek'          => (string) ($e->lama_proyek ?: '-'),
             ];
         }
 
@@ -300,12 +333,22 @@ class MemberController extends Controller
      */
     private function extractExperienceCompletionKey(object $e): string
     {
+        $bast = trim((string) ($e->tgl_bast ?? ''));
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $bast, $m)) {
+            return $m[1] . $m[2] . $m[3];
+        }
+
         $end = trim((string) ($e->tanggal_selesai ?? ''));
         if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $end, $m)) {
             return $m[1] . $m[2] . $m[3];
         }
         if (preg_match('/^(\d{4})-(\d{2})$/', $end, $m)) {
             return $m[1] . $m[2] . '31';
+        }
+
+        $kontrak = trim((string) ($e->tgl_kontrak ?? ''));
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $kontrak, $m)) {
+            return $m[1] . $m[2] . $m[3];
         }
 
         $start = trim((string) ($e->tanggal_mulai ?? ''));
