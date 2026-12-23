@@ -831,21 +831,21 @@
                 <span class="material-symbols-outlined side-nav__icon">login</span>
                 <span class="side-nav__label">Login</span>
             </button>
-            <button type="button" class="side-nav__link" data-panel="lelang" id="side-lelang">
-                <span class="material-symbols-outlined side-nav__icon">gavel</span>
-                <span class="side-nav__label">Info Lelang</span>
-            </button>
             <button type="button" class="side-nav__link" data-panel="anggota" id="side-anggota">
                 <span class="material-symbols-outlined side-nav__icon">groups</span>
                 <span class="side-nav__label">Anggota</span>
             </button>
-            <button type="button" class="side-nav__link" data-panel="mitra" id="side-mitra">
-                <span class="material-symbols-outlined side-nav__icon">handshake</span>
-                <span class="side-nav__label">Mitra Kerja</span>
+            <button type="button" class="side-nav__link" data-panel="lelang" id="side-lelang">
+                <span class="material-symbols-outlined side-nav__icon">gavel</span>
+                <span class="side-nav__label">Info Lelang</span>
             </button>
             <button type="button" class="side-nav__link" data-panel="klinik" id="side-klinik">
                 <span class="material-symbols-outlined side-nav__icon">medical_information</span>
                 <span class="side-nav__label">Klinik Konsultasi</span>
+            </button>
+            <button type="button" class="side-nav__link" data-panel="mitra" id="side-mitra">
+                <span class="material-symbols-outlined side-nav__icon">handshake</span>
+                <span class="side-nav__label">Mitra Kerja</span>
             </button>
             <button type="button" class="side-nav__link" data-panel="kontak" id="side-kontak">
                 <span class="material-symbols-outlined side-nav__icon">call</span>

@@ -136,7 +136,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     </noscript>
-    <link rel="stylesheet" href="css/style.css?v=cerah19">
+    <link rel="stylesheet" href="css/style.css?v=cerah20">
     <link rel="preload" as="image" href="{{ $preloadHeroBg }}" fetchpriority="high">
     <link rel="preload" as="image" href="{{ $preloadHeroBanner }}" fetchpriority="high">
 </head>
@@ -198,21 +198,21 @@
                 <span class="material-symbols-outlined side-nav__icon">login</span>
                 <span class="side-nav__label">Login</span>
             </button>
-            <button type="button" class="side-nav__link" data-panel="lelang" id="side-lelang">
-                <span class="material-symbols-outlined side-nav__icon">gavel</span>
-                <span class="side-nav__label">Info Lelang</span>
-            </button>
             <button type="button" class="side-nav__link" data-panel="anggota" id="side-anggota">
                 <span class="material-symbols-outlined side-nav__icon">groups</span>
                 <span class="side-nav__label">Anggota</span>
             </button>
-            <button type="button" class="side-nav__link" data-panel="mitra" id="side-mitra">
-                <span class="material-symbols-outlined side-nav__icon">handshake</span>
-                <span class="side-nav__label">Mitra Kerja</span>
+            <button type="button" class="side-nav__link" data-panel="lelang" id="side-lelang">
+                <span class="material-symbols-outlined side-nav__icon">gavel</span>
+                <span class="side-nav__label">Info Lelang</span>
             </button>
             <button type="button" class="side-nav__link" data-panel="klinik" id="side-klinik">
                 <span class="material-symbols-outlined side-nav__icon">medical_information</span>
                 <span class="side-nav__label">Klinik Konsultasi</span>
+            </button>
+            <button type="button" class="side-nav__link" data-panel="mitra" id="side-mitra">
+                <span class="material-symbols-outlined side-nav__icon">handshake</span>
+                <span class="side-nav__label">Mitra Kerja</span>
             </button>
             <button type="button" class="side-nav__link" data-panel="kontak" id="side-kontak">
                 <span class="material-symbols-outlined side-nav__icon">call</span>
@@ -404,18 +404,6 @@
                 <div class="hero__content">
                     <h1 class="sr-only">DPP INKINDO DKI Jakarta – Ekosistem Konsultansi Digital Jakarta</h1>
 
-                    <!-- Teks animasi selamat datang dengan garis dan tombol sesuai referensi gambar -->
-                    <div class="hero-search hero-search--display" id="hero-search" role="region"
-                        aria-label="Sambutan Interaktif">
-                        <div class="hero-search__display">
-                            <span class="hero-search__text" id="hero-type-text">{{ $ssrHeroPhrases[0] ?? '' }}</span>
-                            <span class="hero-type__cursor" aria-hidden="true">|</span>
-                        </div>
-                    </div>
-                    <script>
-                        window.__SSR_HERO_PHRASES = @json($ssrHeroPhrases);
-                    </script>
-
                     <!-- Carousel banner + #GERCEP -->
                     <div class="hero-banner-row">
                         <div class="carousel" id="hero-carousel">
@@ -487,7 +475,7 @@
 
                         <div class="scroll-hint">
                             <span class="material-symbols-outlined scroll-hint__icon">keyboard_double_arrow_down</span>
-                            <p>Scroll untuk melihat lebih</p>
+                            <p>Scroll untuk melihat info lainnya</p>
                         </div>
                     </div>
                 </div>
